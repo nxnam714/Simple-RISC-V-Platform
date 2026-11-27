@@ -22,6 +22,8 @@ enum {
     REG_REQ_B = 0x04,
     REG_REQ_OP = 0x08,
     REG_REQ_SEQ = 0x0c,
+    REG_RES_VALUE = 0x10,
+    REG_RES_STATUS = 0x14,
     REG_RES_SEQ = 0x18,
     MAILBOX_BYTES = 0x1c,
     DEFAULT_TIMEOUT_MS = 5000
@@ -328,7 +330,17 @@ static bool submit_request(
         return false;
     }
 
-    return true;
+    uint32_t result = mmio_read(mailbox, REG_RES_VALUE);
+    uint32_t status = mmio_read(mailbox, REG_RES_STATUS);
+    char response[64];
+    int length = snprintf(response, sizeof(response),
+                          "OK %" PRIu32 " %" PRIu32 " %" PRId32 "\n",
+                          request_sequence, status, (int32_t)result);
+    if (length < 0 || (size_t)length >= sizeof(response)) {
+        fprintf(stderr, "failed to format UART result response\n");
+        return false;
+    }
+    return uart_write_all(uart_fd, response);
 }
 
 static bool process_line(char *line, int uart_fd, mailbox_t *mailbox, const options_t *options)

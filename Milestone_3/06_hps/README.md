@@ -9,12 +9,12 @@ side of the calculator protocol:
 3. Write the request fields to the FPGA mailbox through `/dev/mem`.
 4. Wait for the matching `RES_SEQ` completion sequence.
 
-Valid MCU results are **not** written to the UART. The PC may display its own
-reference calculation; the MCU displays only its signed decimal result on the
-FPGA's HEX0-HEX5 seven-segment displays. The MCU application drives those
-existing FPGA peripherals directly. HPS Linux does not write to the LCD or
-seven-segment displays and does not read the result/status registers. Invalid
-requests and timeouts are reported to the UART as errors.
+After `RES_SEQ` matches the request sequence, the service reads `RES_VALUE` and
+`RES_STATUS` and responds to the UART with
+`OK <sequence> <status> <signed-result>`. Invalid requests and timeouts are
+reported as `ERR ...`. This lets the Python stress test compare MCU results
+automatically; the MCU also displays the result on the FPGA's HEX0-HEX5
+seven-segment displays.
 
 ## Build
 
@@ -24,6 +24,33 @@ make
 
 The host build only checks that the service compiles. It does not configure or
 access HPS hardware.
+
+## Windows UART stress test
+
+Install Python and pyserial on the PC:
+
+```powershell
+py -m pip install pyserial
+py stress_test.py --scan
+py stress_test.py COM3 --count 100
+```
+
+`--scan` lists detected serial ports and their descriptions; find the DE10
+USB-UART entry (for example `COM5`), then pass its port name to the test command.
+The same scan can be performed directly from Python:
+
+```python
+from serial.tools import list_ports
+
+for port in list_ports.comports():
+    print(f"{port.device}: {port.description}")
+```
+
+The script sends requests one at a time and waits for a response before sending the next.
+It compares returned status and value against Python arithmetic, including
+signed operand boundaries, all four operations, division-by-zero requests, and
+seeded random requests. Use `--quiet` to print only progress.
+
 
 ## Board configuration
 
