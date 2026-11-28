@@ -1,0 +1,812 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.65cm,top=1.55cm,bottom=1.55cm,headheight=19pt,headsep=8pt,footskip=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor,graphicx,amsmath,amssymb,array,calc,longtable,booktabs,etoolbox,fancyhdr}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit}
+\definecolor{hcmutblue}{HTML}{123A91}
+\definecolor{mutedorange}{HTML}{AE6B0C}
+\definecolor{answergray}{HTML}{6B6B6B}
+\hypersetup{hidelinks,pdfauthor={Group 09},pdftitle={Milestone 3 Report: Simple MCU}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{secnumdepth}{-1}
+\renewcommand{\arraystretch}{1.15}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\bfseries Computer Architecture Laboratory - Milestone 3 Report: Simple MCU}
+\renewcommand{\headrulewidth}{0.7pt}
+\fancyfoot[L]{\nouppercase{\leftmark}}
+\fancyfoot[R]{\textcolor{mutedorange}{\thepage}}
+\renewcommand{\footrulewidth}{0.7pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\renewcommand{\section}[1]{\clearpage\refstepcounter{section}\markboth{#1}{}\vspace*{-0.7em}{\LARGE\bfseries\color{hcmutblue}#1}\par\vspace{0.5em}}
+\renewcommand{\subsection}[1]{\markboth{#1}{}\vspace{0.6em}{\Large\bfseries\color{hcmutblue}#1}\par\vspace{0.25em}}
+\renewcommand{\subsubsection}[1]{\vspace{0.4em}{\large\bfseries\color{hcmutblue}#1}\par\vspace{0.2em}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\todo}[1]{\textcolor{mutedorange}{\textit{[TODO: #1]}}}
+% Include a photo/screenshot if the file exists, otherwise show a TODO box.
+\newcommand{\figslot}[2]{%
+  \IfFileExists{#1}%
+    {{\centering\includegraphics[width=\linewidth,height=0.40\textheight,keepaspectratio]{#1}\par}}%
+    {{\centering\fbox{\parbox{0.92\linewidth}{\todo{#2. Save it as \texttt{#1}.}}}\par}}}
+\newcommand{\appshot}[3][0.48\linewidth]{%
+  \begin{minipage}[t]{#1}
+    \centering
+    \includegraphics[width=\linewidth,height=0.22\textheight,keepaspectratio]{#2}\par
+    \vspace{2pt}\footnotesize #3
+  \end{minipage}}
+\newcommand{\logoA}{\IfFileExists{Figures/image1.png}{\includegraphics[width=0.85\linewidth]{Figures/image1.png}}%
+  {\IfFileExists{Figures/hcmut.png}{\includegraphics[width=0.85\linewidth]{Figures/hcmut.png}}{}}}
+\newcommand{\logoB}{\IfFileExists{Figures/image2.png}{\includegraphics[width=0.72\linewidth]{Figures/image2.png}}{}}
+% Bus-width mark: \bw[label position]{x,y}{width}
+\newcommand{\bw}[3][above right]{%
+  \draw[thin] ($(#2)+(-0.07,-0.11)$) -- ($(#2)+(0.07,0.11)$);
+  \node[font=\tiny,inner sep=1pt,#1] at (#2) {#3};}
+\newcommand{\clkmark}[2]{%
+  \draw[thick, draw=hcmutblue] (#1-0.12,#2) -- (#1,#2+0.2) -- (#1+0.12,#2);
+  \node[font=\tiny, inner sep=1pt, below] at (#1,#2) {clk};}
+\tikzset{
+  blk/.style={draw=hcmutblue, fill=hcmutblue!7, thick, align=center, inner sep=2pt},
+  dev/.style={draw=hcmutblue, fill=mutedorange!12, thick, align=center, inner sep=2pt, minimum width=24mm, minimum height=7mm},
+  gate/.style={draw=hcmutblue, fill=white, thick, align=center, inner sep=1pt, rounded corners=3pt, font=\scriptsize},
+  w/.style={-{Latex[length=2mm]}, thick},
+  wb/.style={{Latex[length=2mm]}-{Latex[length=2mm]}, thick},
+  ln/.style={thick},
+  ctl/.style={-{Latex[length=2mm]}, densely dashed, thick, mutedorange},
+  jn/.style={circle, fill, inner sep=0pt, minimum size=3.2pt},
+  lab/.style={font=\tiny, inner sep=1pt},
+  pin/.style={font=\scriptsize\ttfamily, inner sep=1pt}
+}
+% Boxed plain-text console output
+\newsavebox{\consolebox}
+\newenvironment{console}
+  {\begin{lrbox}{\consolebox}\begin{minipage}{0.86\linewidth}\footnotesize}
+  {\end{minipage}\end{lrbox}{\centering\fcolorbox{hcmutblue}{hcmutblue!3}{\usebox{\consolebox}}\par}}
+
+\begin{document}
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent\begin{minipage}[c]{0.13\textwidth}\logoA\end{minipage}%
+\begin{minipage}[c]{0.84\textwidth}\bfseries Vietnam National University Ho Chi Minh city\\Ho Chi Minh city University of Technology\end{minipage}
+\vspace{1mm}\hrule height 0.7pt
+\vfill
+\begin{center}
+{\LARGE\bfseries COMPUTER ARCHITECTURE LABORATORY\par}\vspace{3mm}
+{\large Milestone 3 Report: Simple MCU\par}
+\end{center}
+\vspace{1.2cm}
+\begin{center}\begin{tabular}{@{}>{\bfseries}p{0.22\textwidth}p{0.52\textwidth}@{}}
+Status: & Report, Version 1.0\\
+Group: & 09\\
+Members: & Ho Ngoc Cuong - 2570082\\
+& Nguyen Xuan Nam - 2570462\\
+Instructors: & Khai Pham, Vy Luong\\
+Date: & 2026-Nov-28\\
+\end{tabular}\end{center}
+\vfill
+\hrule height 0.7pt\vspace{2mm}
+\noindent\begin{minipage}[c]{0.10\textwidth}\logoB\end{minipage}%
+\begin{minipage}[c]{0.86\textwidth}\bfseries D.O.E Lab\\Department of Electronics\end{minipage}
+\end{titlepage}
+
+% =====================================================================
+\section{1. Work Distribution}
+
+\textbf{Table 1:} Contribution of each member (total 100\%).
+
+\begin{tabular}{@{}p{0.22\linewidth}p{0.14\linewidth}p{0.44\linewidth}p{0.13\linewidth}@{}}
+\toprule
+\textbf{Member} & \textbf{Student ID} & \textbf{Tasks} & \textbf{Contribution (\%)} \\
+\midrule
+Ho Ngoc Cuong & 2570082 & Simple bus and I/O devices (LED, HEX, SW, KEY, timer, GPIO), MCU\_TEST simulation, board wrapper and FPGA bring-up & 50\% \\
+Nguyen Xuan Nam & 2570462 & Processor stall support, SDRAM data memory, applications (Large factorial, Large Fibonacci, Square root), timing analysis, report & 50\% \\
+\bottomrule
+\end{tabular}
+
+% =====================================================================
+\section{2. Result Summary}
+
+Both regressions were run with Verilator on the \code{milestone3} top level
+(\code{05\_verilator}). All checks pass and the processor keeps an IPC of
+1.0000, since the simulation DMEM never stalls the core.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{console}
+\begin{verbatim}
+============================================================
+SIMULATION SUMMARY
+============================================================
+Check groups passed  = 86/86
+Cases passed         = 404988/404988
+Pin checks passed    = 0/0
+Total cycles         = 5497867
+Total instructions   = 5497867
+IPC                  = 1.0000
+SCORE                = 1.50 / 1.50
+RESULT = PASS
+============================================================
+\end{verbatim}
+\end{console}
+\vspace{4pt}
+\textbf{Figure 1:} ISA\_TEST simulation summary.
+\end{minipage}
+\end{center}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\begin{console}
+\begin{verbatim}
+[1] Prime numbers                 PASS   Prime count matches
+[2] Linear regression             PASS   Fitted line matches
+[3] Big numbers                   PASS   Big numbers match
+[4] Pascal's triangle             PASS   Binomial coefficients match
+[5] Matrix multiply/determinant   PASS   Matrix product and determinant match
+[6] Linear system                 PASS   Solution matches
+[7] Sine                          PASS   Sine values match
+[8] Timer                         PASS   Every part reads above 0 and below 50000000 cycles
+Parts passed: 8/8
+============================================================
+SIMULATION SUMMARY
+============================================================
+Check groups passed  = 8/8
+Cases passed         = 153/153
+Pin checks passed    = 118/118
+Total cycles         = 2106567
+Total instructions   = 2106567
+IPC                  = 1.0000
+SCORE                = 1.50 / 1.50
+RESULT = PASS
+============================================================
+\end{verbatim}
+\end{console}
+\vspace{4pt}
+\textbf{Figure 2:} MCU\_TEST simulation summary.
+\end{minipage}
+\end{center}
+
+The individual device tests also pass: \code{CHECK\_SW\_LED} (192/192 pin
+checks), \code{CHECK\_HEX} (280/280), \code{CHECK\_REG} (12/12 groups,
+139/139 cases), \code{CHECK\_GPIO} (1592/1592) and \code{CHECK\_TIMER}
+(42/42).
+
+% =====================================================================
+\section{3. Design}
+
+\subsection{3.1. MCU Overview}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  % ---------- Core and IMEM ----------
+  \node[blk, minimum width=30mm, minimum height=16mm, font=\small\bfseries] (imem) at (0,5.2) {IMEM\\[-1pt]\normalfont\scriptsize 64 KiB @ 0x8000\_0000};
+  \node[blk, minimum width=30mm, minimum height=46mm] (core) at (0,0) {};
+  \node[font=\small\bfseries, align=center] at (0,1.4) {singlecycle\\(RV32I core)};
+  \node[font=\tiny, align=center] at (0,0.2) {PC, RegFile, ImmGen,\\BRC, ALU, controller,\\LSU (byte mask + extend)};
+  \clkmark{0}{-2.3}
+  \draw[w] (-0.6,2.3) -- node[lab, left] {o\_imem\_addr} (-0.6,4.4); \bw[left]{-0.6,3.0}{32}
+  \draw[w] (0.6,4.4) -- node[lab, right] {i\_imem\_rdata} (0.6,2.3); \bw[right]{0.6,3.0}{32}
+
+  % ---------- Bus ----------
+  \node[blk, minimum width=26mm, minimum height=96mm] (bus) at (6.2,0) {};
+  \node[font=\small\bfseries, align=center] at (6.2,4.3) {mcu\_bus};
+  \node[font=\tiny, align=center] at (6.2,3.4) {address decoder\\(io\_page, addr[15:12])\\write-enable routing\\AND-OR read mux};
+
+  \draw[w] (1.5,1.6)  -- (4.9,1.6);  \node[lab, above] at (3.2,1.6) {core\_bus\_addr};  \bw{2.0,1.6}{32}
+  \draw[w] (1.5,1.0)  -- (4.9,1.0);  \node[lab, above] at (3.2,1.0) {core\_bus\_wdata}; \bw{2.0,1.0}{32}
+  \draw[w] (1.5,0.4)  -- (4.9,0.4);  \node[lab, above] at (3.2,0.4) {core\_bus\_bmsk};  \bw{2.0,0.4}{4}
+  \draw[w] (1.5,-0.2) -- (4.9,-0.2); \node[lab, above] at (3.2,-0.2) {core\_bus\_rden};
+  \draw[w] (1.5,-0.8) -- (4.9,-0.8); \node[lab, above] at (3.2,-0.8) {core\_bus\_wren};
+  \draw[w] (4.9,-1.4) -- (1.5,-1.4); \node[lab, above] at (3.2,-1.4) {bus\_core\_rdata}; \bw{2.0,-1.4}{32}
+
+  % ---------- Devices ----------
+  \foreach \y/\n/\t/\a in {
+      4.2/dmem/{DMEM / SDRAM ctrl}/{0x8400\_0000},
+      3.1/led/{led\_dev}/{0x4000\_0000},
+      2.0/hex/{hex\_dev}/{0x4000\_1000},
+      0.9/sw/{input\_dev (SW)}/{0x4000\_2000},
+     -0.2/key/{input\_dev (KEY)}/{0x4000\_3000},
+     -1.3/tmr/{timer\_dev}/{0x4000\_4000},
+     -2.4/gpio/{gpio\_dev}/{0x4000\_5000},
+     -3.5/mbx/{hps\_mcu\_mailbox}/{0x4000\_7000},
+     -4.4/tb/{tb\_device (sim)}/{0x4000\_F000}}{
+    \node[dev, minimum width=30mm, minimum height=8mm] (\n) at (12.2,\y) {\textbf{\t}\\[-2pt]\tiny \a};
+    \draw[wb] (7.5,\y) -- (10.7,\y);
+  }
+  \node[lab, above] at (9.1,4.2) {dmem\_rden/wren/rdata};
+  \node[lab, above] at (9.1,3.1) {led\_wren / rdata};
+  \node[lab, above] at (9.1,2.0) {hex\_wren / rdata};
+  \node[lab, above] at (9.1,0.9) {sw\_rdata};
+  \node[lab, above] at (9.1,-0.2) {key\_rdata};
+  \node[lab, above] at (9.1,-1.3) {timer\_wren / rdata};
+  \node[lab, above] at (9.1,-2.4) {gpio\_wren / rdata};
+  \node[lab, above] at (9.1,-3.5) {mailbox\_wren / rdata};
+  \node[lab, above] at (9.1,-4.4) {test\_wren};
+  \node[lab, align=center] at (9.1,-5.4) {shared to every device: dev\_addr[11:0] = core\_bus\_addr[11:0],\\core\_bus\_wdata[31:0], core\_bus\_bmsk[3:0]};
+
+  % ---------- Stall from the SDRAM controller ----------
+  \draw[ctl] (12.2,4.6) -- (12.2,6.6) -- (-2.2,6.6) -- (-2.2,0) -- (-1.5,0);
+  \node[lab, above] at (5.0,6.6) {core\_stall (SDRAM controller busy, FPGA build only)};
+
+  % ---------- External pins ----------
+  \draw[wb] (13.7,4.2) -- (15.4,4.2);   \node[pin, right] at (15.4,4.2) {DRAM\_* (SDRAM)};
+  \draw[w] (13.7,3.1) -- (15.4,3.1);    \node[pin, right] at (15.4,3.1) {o\_ledr/g/b[31:0]};
+  \draw[w] (13.7,2.0) -- (15.4,2.0);    \node[pin, right] at (15.4,2.0) {o\_hex0..7[6:0]};
+  \draw[w] (15.4,0.9) -- (13.7,0.9);    \node[pin, right] at (15.4,0.9) {i\_sw[17:0]};
+  \draw[w] (15.4,-0.2) -- (13.7,-0.2);  \node[pin, right] at (15.4,-0.2) {i\_key[3:0]};
+  \draw[wb] (13.7,-2.4) -- (15.4,-2.4); \node[pin, right, align=left] at (15.4,-2.4) {i\_gpio\_in, o\_gpio\_out,\\o\_gpio\_dir [31:0]};
+  \draw[wb] (13.7,-3.5) -- (15.4,-3.5); \node[pin, right] at (15.4,-3.5) {i\_hps\_* (Avalon-MM slave)};
+  \draw[w] (13.7,-4.4) -- (15.4,-4.4);  \node[pin, right] at (15.4,-4.4) {o\_print/o\_event/o\_halt};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 3:} Implemented MCU (\code{milestone3.sv}).
+\end{minipage}
+\end{center}
+
+The MCU reuses the Milestone 2 single-cycle core unchanged except for one
+new input, \code{i\_stall}, that freezes the PC and the register-file write
+while the external SDRAM is busy. The core's load/store port drives a
+single-master bus; the bus decodes the address, forwards one write enable to
+the selected device and returns that device's read data in the same cycle. All
+devices share \code{dev\_addr = core\_bus\_addr[11:0]}, the write data and the
+byte mask. In simulation the data memory is the on-chip \code{dmem}; in the
+FPGA build (\code{ALTERA\_PROJECT}) it is replaced by \code{sdram\_controller},
+which drives \code{core\_stall}.
+
+\textbf{Q3.1 Using Figure 3, explain how a store to the LEDs and a load from
+the switches travel through your MCU.}
+
+\textit{Store to LEDR}, e.g. \code{sw t0, 0(t1)} with \code{t1 = 0x4000\_0000}:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Core.} The ALU adds \code{rs1 + imm} and gives \code{alu\_data =
+0x4000\_0000}. The LSU aligns \code{rs2\_data} and builds the byte mask
+(\code{1111} for \code{sw}), then drives \code{core\_bus\_addr},
+\code{core\_bus\_wdata}, \code{core\_bus\_bmsk} and \code{core\_bus\_wren = 1}.
+\item \textbf{mcu\_bus.} \code{addr[31:16] = 0x4000} gives \code{io\_page = 1};
+\code{addr[15:12] = 0x0} gives \code{sel\_led}; the bus outputs
+\code{led\_wren = core\_bus\_wren \& sel\_led}. All other write enables stay 0.
+\item \textbf{led\_dev.} \code{dev\_addr[11:2] = 0} selects \code{sel\_r}; the
+register \code{u\_ledr} (\code{reg32\_bm}) gets \code{i\_we = led\_wren \& sel\_r}
+and updates the enabled byte lanes on the next rising edge of \code{i\_clk}.
+\item \textbf{Pins.} \code{o\_ledr} goes out of \code{milestone3}; the wrapper
+connects \code{o\_ledr[9:0]} to \code{LEDR[9:0]}.
+\end{enumerate}
+
+\textit{Load from SW}, e.g. \code{lw t0, 0(t2)} with \code{t2 = 0x4000\_2000}:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Core.} The ALU produces \code{0x4000\_2000} on
+\code{core\_bus\_addr} and the controller asserts \code{core\_bus\_rden}.
+\item \textbf{mcu\_bus.} \code{io\_page = 1} and \code{addr[15:12] = 0x2} give
+\code{sel\_sw}.
+\item \textbf{input\_dev (SW).} The wrapper passes \code{\{8'b0, SW[9:0]\}} on
+\code{i\_sw}; \code{milestone3} zero-extends it to 32 bits. Since
+\code{dev\_addr[11:2] = 0}, the device returns it on \code{sw\_rdata}.
+\item \textbf{Read mux.} The AND-OR mux keeps only \code{sw\_rdata} and drives
+\code{bus\_core\_rdata}.
+\item \textbf{Core.} The LSU selects/extends the addressed byte or half-word
+(the whole word for \code{lw}) into \code{ld\_data}; the write-back mux
+(\code{wb\_sel = 1}) sends it to \code{rd}, which is written at the next rising
+edge. The whole load completes in one cycle.
+\end{enumerate}
+
+\subsection{3.2. Simple Bus}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  % inputs
+  \node[pin, left] at (0,3.6) {core\_bus\_addr[31:0]};
+  \draw[ln] (0,3.6) -- (0.8,3.6); \node[jn] at (0.8,3.6) {};
+  \node[gate, minimum width=22mm, minimum height=7mm] (cio) at (2.6,4.4) {addr[31:16]\\== 0x4000 ?};
+  \node[gate, minimum width=22mm, minimum height=7mm] (cdm) at (2.6,1.2) {addr[31:16]==0x8400\\\& addr[15:14]==00 ?};
+  \node[gate, minimum width=22mm, minimum height=12mm] (dec) at (2.6,2.8) {4-to-16\\decoder\\addr[15:12]};
+  \draw[w] (0.8,3.6) |- (cio.west);
+  \draw[w] (0.8,3.6) |- (dec.west);
+  \draw[w] (0.8,3.6) |- (cdm.west);
+
+  % AND array (select)
+  \node[gate, minimum width=20mm, minimum height=26mm, align=center] (sel) at (6.0,3.1) {AND\\(io\_page \& dec[k])};
+  \draw[w] (cio.east) -- ++(0.5,0) |- ($(sel.west)+(0,0.9)$); \node[lab, above] at (4.1,4.4) {io\_page};
+  \draw[w] (dec.east) -- ($(sel.west)+(0,-0.3)$); \bw{4.3,2.8}{16}
+  \node[lab, right, align=left] at (7.1,4.3) {sel\_led (0)\\sel\_hex (1)\\sel\_sw (2)\\sel\_key (3)\\sel\_timer (4)\\sel\_gpio (5)\\sel\_mailbox (7)\\sel\_test (F)};
+  \draw[ln] (7.0,3.1) -- (8.9,3.1);
+  \draw[ln] (cdm.east) -- (8.9,1.2); \node[lab, above] at (6.0,1.2) {sel\_dmem};
+
+  % write enables
+  \node[gate, minimum width=22mm, minimum height=10mm] (wen) at (10.4,3.6) {AND\\with core\_bus\_wren};
+  \node[gate, minimum width=22mm, minimum height=10mm] (ren) at (10.4,1.2) {AND with\\core\_bus\_rden};
+  \draw[w] (8.9,3.1) -- ($(wen.west)+(0,-0.3)$);
+  \draw[w] (8.9,1.2) -- (ren.west);
+  \draw[w] (8.9,1.2) -- (8.9,3.9) -- ($(wen.west)+(0,0.3)$);
+  \node[pin, above] at (10.4,5.0) {core\_bus\_wren}; \draw[w] (10.4,5.0) -- (10.4,4.1);
+  \draw[w] (wen.east) -- (13.2,3.6);
+  \node[lab, right, align=left] at (13.2,3.6) {dmem\_wren, led\_wren, hex\_wren,\\timer\_wren, gpio\_wren,\\mailbox\_wren, test\_wren};
+  \draw[w] (ren.east) -- (13.2,1.2); \node[lab, right] at (13.2,1.2) {dmem\_rden};
+
+  % read mux
+  \node[gate, minimum width=40mm, minimum height=10mm] (rmux) at (6.0,-1.2) {AND-OR read mux\\$\bigvee_k$ ( \{32\{sel\_k\}\} \& rdata\_k )};
+  \draw[w] (6.0,2.1) -- (6.0,-0.6); \node[lab, right] at (6.0,0.3) {sel\_*};
+  \node[pin, left] at (0,-1.2) {*\_rdata[31:0] (8 devices)};
+  \draw[w] (0,-1.2) -- (rmux.west);
+  \draw[w] (rmux.east) -- (11.0,-1.2); \node[pin, right] at (11.0,-1.2) {bus\_core\_rdata[31:0]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 4:} Implemented bus (\code{mcu\_bus.sv}).
+\end{minipage}
+\end{center}
+
+\textbf{Table 2a:} Memory map decoded by the bus.
+
+\begin{tabular}{@{}p{0.30\linewidth}p{0.20\linewidth}p{0.42\linewidth}@{}}
+\toprule
+\textbf{Address range} & \textbf{Device} & \textbf{Registers (offset)} \\
+\midrule
+0x8000\_0000 -- 0x8000\_FFFF & IMEM & instruction fetch only (64 KiB) \\
+0x8400\_0000 -- 0x8400\_3FFF & DMEM / SDRAM & data, stack \\
+0x4000\_0000 -- 0x4000\_0FFF & LED & LEDR +0, LEDG +4, LEDB +8 \\
+0x4000\_1000 -- 0x4000\_1FFF & HEX & HEX0..HEX7 at +0x00..+0x1C \\
+0x4000\_2000 -- 0x4000\_2FFF & SW & SW +0 (read only) \\
+0x4000\_3000 -- 0x4000\_3FFF & KEY & KEY +0 (read only, 1 = pressed) \\
+0x4000\_4000 -- 0x4000\_4FFF & Timer & CTRL +0, COUNT\_LO +4, COUNT\_HI +8 \\
+0x4000\_5000 -- 0x4000\_5FFF & GPIO & OUT +0, DIR +4, IN +8 \\
+0x4000\_7000 -- 0x4000\_7FFF & Calculator mailbox & REQ\_A/B/OP/SEQ +0..+C, RES\_VALUE/STATUS/SEQ +10..+18 \\
+0x4000\_F000 -- 0x4000\_FFFF & Testbench device & simulation console / halt \\
+\bottomrule
+\end{tabular}
+
+The bus is purely combinational and has a single master (the core), so it
+needs no arbitration and every access finishes in the same cycle. The upper
+16 address bits select the I/O page, and \code{addr[15:12]} selects one 4 KiB
+device window, so the decoder is one 16-bit comparator plus a 4-to-16
+decoder. A write enable is the core's \code{wren} ANDed with the device
+select, so at most one device can be written in a cycle. The read path is an
+AND-OR multiplexer: each device's \code{rdata} is masked by its select and all
+results are ORed. An unmapped address (or the write-only testbench device)
+selects nothing, so a load returns 0 and a store is ignored. Inside each
+device the low bits \code{dev\_addr[11:2]} select the register; offsets that
+do not exist read 0.
+
+\subsection{3.3. I/O Devices}
+
+All writable registers are built from one module, \code{reg32\_bm}: a 32-bit
+register with an asynchronous active-low reset to 0 and a per-byte write
+mask. A parameter \code{USED\_MASK} removes unused bits (they are not stored
+and always read 0), so \code{sb}/\code{sh}/\code{sw} all work on every device.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[gate, minimum width=20mm, minimum height=16mm] (dec) at (1.5,1.5) {dev\_addr[11:2]\\decode\\=0 / =1 / =2};
+  \node[pin, left] at (0,1.5) {dev\_addr[11:0]}; \draw[w] (0,1.5) -- (dec.west);
+  \foreach \y/\c/\k in {3.0/r/0, 1.5/g/1, 0.0/b/2}{
+    \node[gate, minimum width=10mm] (a\c) at (4.4,\y) {AND};
+    \node[blk, minimum width=22mm, minimum height=10mm] (r\c) at (7.6,\y) {reg32\_bm\\u\_led\c};
+    \draw[w] (a\c.east) -- (r\c.west); \node[lab, above] at (5.5,\y) {we};
+    \draw[w] (r\c.east) -- (11.2,\y); \node[pin, right] at (11.2,\y) {o\_led\c[31:0]};
+    \node[jn] at (9.6,\y) {};
+  }
+  \draw[w] (dec.east) -- ++(0.4,0) |- ($(ar.west)+(0,-0.12)$);
+  \draw[w] (dec.east) -- (ag.west);
+  \draw[w] (dec.east) -- ++(0.4,0) |- ($(ab.west)+(0,-0.12)$);
+  \node[lab, above] at (3.1,1.5) {sel\_r/g/b};
+  \node[pin, left] at (0,3.7) {led\_wren}; \draw[w] (0,3.7) -| (4.4,3.25);
+  \node[pin, left] at (0,-1.0) {wdata[31:0], bmsk[3:0]};
+  \draw[w] (0,-1.0) -- (7.6,-1.0) -- (7.6,-0.5);
+  \clkmark{8.2}{-0.5}
+  \node[gate, minimum width=34mm, minimum height=8mm] (mux) at (7.6,-2.2) {AND-OR mux (sel\_r/g/b)};
+  \draw[w] (9.6,0) -- (9.6,-2.2) -- (mux.east);
+  \draw[w] (mux.west) -- (0,-2.2); \node[pin, left] at (0,-2.2) {led\_rdata[31:0]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 5:} LED (\code{led\_dev.sv}).
+\end{minipage}
+\end{center}
+
+The LED device has three 32-bit read/write registers: LEDR (+0), LEDG (+4)
+and LEDB (+8). \code{dev\_addr[11:2]} selects one register, and its write enable
+is \code{led\_wren} ANDed with that select. The register outputs drive the
+pins directly, so the LEDs show the stored value until the next store, and a
+load returns the same value. On the DE10-Standard only \code{LEDR[9:0]} exist;
+LEDG/LEDB stay inside the MCU.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.92\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[gate, minimum width=22mm, minimum height=14mm] (dec) at (1.5,1.2) {addr[11:5]==0\\\& addr[4:2]\\3-to-8 decode};
+  \node[pin, left] at (0,1.2) {dev\_addr[11:0]}; \draw[w] (0,1.2) -- (dec.west);
+  \node[gate, minimum width=10mm, minimum height=24mm] (and) at (4.3,1.2) {8$\times$\\AND\\with\\hex\_wren};
+  \draw[w] (dec.east) -- (and.west); \bw{3.0,1.2}{8} \node[lab, below] at (3.0,1.1) {sel[7:0]};
+  \foreach \y/\i in {2.6/0, 1.5/1, -0.3/7}{
+    \node[blk, minimum width=26mm, minimum height=8mm] (r\i) at (7.6,\y) {reg32\_bm u\_hex\i\\\tiny USED\_MASK = 0x7F};
+    \draw[w] (and.east |- r\i) -- (r\i.west);
+    \node[gate, minimum width=6mm] (n\i) at (10.4,\y) {NOT};
+    \draw[w] (r\i.east) -- (n\i.west); \bw{9.3,\y}{7}
+    \draw[w] (n\i.east) -- (12.0,\y); \node[pin, right] at (12.0,\y) {o\_hex\i[6:0]};
+  }
+  \node at (7.6,0.65) {\large$\vdots$};
+  \node[pin, left] at (0,-1.3) {wdata[6:0], bmsk[0]};
+  \draw[w] (0,-1.3) -- (6.0,-1.3) -- (6.0,-0.3) -- (r7.west);
+  \node[gate, minimum width=34mm, minimum height=8mm] (mux) at (7.6,-2.3) {AND-OR mux (sel[7:0])};
+  \draw[w] (9.0,-0.7) -- (9.0,-2.3) -- (mux.east);
+  \draw[w] (mux.west) -- (0,-2.3); \node[pin, left] at (0,-2.3) {hex\_rdata[31:0]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 6:} Seven-segment display (\code{hex\_dev.sv}).
+\end{minipage}
+\end{center}
+
+The display device has eight registers, HEX0..HEX7, one word apart
+(+0x00..+0x1C). Software writes a segment pattern where bit $k$ = 1 turns
+segment $k$ (a..g) on; only bits [6:0] are stored. Because the DE10 segments
+are active low, each output is inverted: \code{o\_hexN = \textasciitilde HEXN[6:0]}. No
+BCD decoder is placed in hardware, so the application decides what each digit
+shows (digits, minus sign, \code{E}, blank).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.80\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[pin, left] at (0,1.0) {SW[9:0]};
+  \node[blk, minimum width=18mm, minimum height=8mm] (wr) at (1.6,1.0) {wrapper\\\{8'b0, SW\}};
+  \draw[w] (0,1.0) -- (wr.west);
+  \node[blk, minimum width=18mm, minimum height=8mm] (zx) at (4.6,1.0) {zero-ext\\\{14'h0, i\_sw\}};
+  \draw[w] (wr.east) -- (zx.west); \bw{3.25,1.0}{18}
+  \node[gate, minimum width=12mm, minimum height=10mm] (and) at (7.6,0.6) {AND\\32-bit};
+  \draw[w] (zx.east) -- ($(and.west)+(0,0.4)$); \bw{6.4,1.0}{32}
+  \node[gate, minimum width=20mm] (cmp) at (4.6,-0.4) {dev\_addr[11:2]==0};
+  \node[pin, left] at (0,-0.4) {dev\_addr[11:0]}; \draw[w] (0,-0.4) -- (cmp.west);
+  \draw[w] (cmp.east) -| (7.6,0.1);
+  \draw[w] (and.east) -- (10.0,0.6); \node[pin, right] at (10.0,0.6) {sw\_rdata[31:0]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 7:} Switches (\code{input\_dev} instance \code{u\_sw}).
+\end{minipage}
+\end{center}
+
+The switch device is read only and has no storage: a load from
+0x4000\_2000 returns the current switch levels, zero-extended (bit = 1 when the
+switch is up). Any other offset reads 0 and stores are ignored, because the
+bus never generates a write enable for SW.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.80\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[pin, left] at (0,1.0) {KEY[3:0]};
+  \node[gate, minimum width=10mm] (inv) at (1.4,1.0) {NOT};
+  \draw[w] (0,1.0) -- (inv.west);
+  \node[blk, minimum width=18mm, minimum height=8mm] (zx) at (4.6,1.0) {zero-ext\\\{28'h0, \textasciitilde i\_key\}};
+  \draw[w] (inv.east) -- (zx.west); \bw{2.6,1.0}{4}
+  \node[gate, minimum width=12mm, minimum height=10mm] (and) at (7.6,0.6) {AND\\32-bit};
+  \draw[w] (zx.east) -- ($(and.west)+(0,0.4)$); \bw{6.4,1.0}{32}
+  \node[gate, minimum width=20mm] (cmp) at (4.6,-0.4) {dev\_addr[11:2]==0};
+  \node[pin, left] at (0,-0.4) {dev\_addr[11:0]}; \draw[w] (0,-0.4) -- (cmp.west);
+  \draw[w] (cmp.east) -| (7.6,0.1);
+  \draw[w] (and.east) -- (10.0,0.6); \node[pin, right] at (10.0,0.6) {key\_rdata[31:0]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 8:} Buttons (\code{input\_dev} instance \code{u\_key}).
+\end{minipage}
+\end{center}
+
+The buttons use the same read-only device. The DE10 push buttons are active
+low, so the MCU inverts them and software reads 1 while a button is pressed.
+Edge detection and debouncing are done in software (all three applications
+compare the current value with the previous one). \code{KEY[0]}
+is also the system reset in the wrapper, so the applications use
+\code{KEY[1]}--\code{KEY[3]}.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[pin, left] at (0,3.2) {timer\_wren \& sel\_ctrl \& bmsk[0]};
+  \node[blk, minimum width=12mm, minimum height=8mm] (en) at (3.6,3.2) {EN\\FF};
+  \draw[w] (0,3.2) -- node[lab, above, pos=0.6] {ctrl\_we} (en.west);
+  \node[pin, left] at (0,2.4) {wdata[0]}; \draw[w] (0,2.4) -| (3.6,2.8);
+  \node[gate, minimum width=10mm] (clr) at (3.6,1.4) {AND};
+  \node[pin, left] at (0,1.4) {ctrl\_we, wdata[1]}; \draw[w] (0,1.4) -- (clr.west);
+
+  % next-state logic and counter registers
+  \node[gate, minimum width=26mm, minimum height=38mm, align=left] (nsl) at (7.2,1.0) {next-state logic\\[2pt]
+    if clr: lo, hi $\leftarrow$ 0\\
+    elif en:\\
+    \quad lo $\leftarrow$ lo\_inc\\
+    \quad if lo\_full:\\
+    \quad\quad hi $\leftarrow$ hi\_inc\\
+    else: hold};
+  \draw[w] (en.east) -- (nsl.west |- en.east); \node[lab, above] at (5.0,3.2) {en};
+  \draw[w] (clr.east) -- (nsl.west |- clr.east); \node[lab, above] at (5.0,1.4) {clr};
+  \node[blk, minimum width=18mm, minimum height=10mm] (lo) at (11.0,2.0) {cnt\_lo\\{}[31:0]};
+  \node[blk, minimum width=18mm, minimum height=10mm] (hi) at (11.0,0.0) {cnt\_hi\\{}[31:0]};
+  \clkmark{11.0}{1.5} \clkmark{11.0}{-0.5}
+  \draw[w] (nsl.east |- lo) -- (lo.west);
+  \draw[w] (nsl.east |- hi) -- (hi.west);
+  % increment logic (feedback)
+  \node[gate, minimum width=36mm, minimum height=9mm] (inc) at (9.8,-2.2) {2 adders: lo\_inc = lo+1\\hi\_inc = hi+1, lo\_full = \&cnt\_lo};
+  \draw[ln] (lo.east) -- (12.6,2.0); \node[jn] at (12.6,2.0) {};
+  \draw[ln] (hi.east) -- (13.0,0.0); \node[jn] at (13.0,0.0) {};
+  \draw[w] (12.6,2.0) -- (12.6,-2.0) -- ($(inc.east)+(0,0.2)$);
+  \draw[w] (13.0,0.0) -- (13.0,-2.4) -- ($(inc.east)+(0,-0.2)$);
+  \draw[w] (inc.west) -- (7.2,-2.2) -- (nsl.south); \node[lab, left] at (7.2,-1.6) {lo\_inc, hi\_inc, lo\_full};
+  % read mux
+  \node[gate, minimum width=22mm, minimum height=16mm] (mux) at (15.4,1.0) {read mux\\+0 \{31'b0, en\}\\+4 cnt\_lo\\+8 cnt\_hi};
+  \draw[w] (12.6,2.0) -- (13.8,2.0) -- ($(mux.west)+(0,0.4)$);
+  \draw[w] (13.0,0.0) -- (13.8,0.0) -- ($(mux.west)+(0,-0.4)$);
+  \draw[w] (mux.east) -- (17.6,1.0); \node[pin, above] at (17.6,1.2) {timer\_rdata};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 9:} Timer (\code{timer\_dev.sv}).
+\end{minipage}
+\end{center}
+
+The timer is a 64-bit cycle counter split into \code{COUNT\_LO} (+4) and
+\code{COUNT\_HI} (+8). \code{CTRL} (+0) has bit 0 = EN (stored) and bit 1 = CLR
+(self-clearing, reads 0). In each cycle: a CLR write resets both halves; else,
+if EN = 1, \code{cnt\_lo} increments and \code{cnt\_hi} increments when
+\code{cnt\_lo} is all ones; else the count holds. The incrementers reuse the
+Milestone 2 \code{adder} instead of the \code{+} operator. CTRL is only
+affected by writes that include byte 0. At 20 MHz the counter wraps after
+about 29\,000 years, so a 32-bit read of \code{COUNT\_LO} is enough to time an
+operation (up to 214 s).
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[pin, left] at (0,2.4) {gpio\_wren \& sel\_out}; 
+  \node[pin, left] at (0,0.6) {gpio\_wren \& sel\_dir};
+  \node[blk, minimum width=20mm, minimum height=10mm] (out) at (2.8,2.4) {reg32\_bm\\GPIO\_OUT (+0)};
+  \node[blk, minimum width=20mm, minimum height=10mm] (dir) at (2.8,0.6) {reg32\_bm\\GPIO\_DIR (+4)};
+  \draw[w] (0,2.4) -- (out.west); \draw[w] (0,0.6) -- (dir.west);
+  \node[pin, left] at (0,-0.6) {wdata, bmsk}; \draw[w] (0,-0.6) -| (2.8,0.1);
+  \node[gate, minimum width=18mm, minimum height=12mm] (lvl) at (7.0,-0.8) {level =\\(dir \& out) |\\(\textasciitilde dir \& in)};
+  \draw[w] (out.east) -- (5.0,2.4) |- ($(lvl.west)+(0,0.3)$);
+  \draw[w] (dir.east) -- (4.6,0.6) |- ($(lvl.west)+(0,0.0)$);
+  \node[gate, minimum width=22mm, minimum height=12mm] (mux) at (7.0,-2.6) {read mux\\+0 out, +4 dir, +8 level};
+  \draw[w] (lvl.south) -- (mux.north);
+  \draw[w] (mux.west) -- (0,-2.6); \node[pin, left] at (0,-2.6) {gpio\_rdata[31:0]};
+  % wrapper tri-state
+  \draw[dashed, hcmutblue] (9.6,3.4) rectangle (14.4,-1.6); \node[lab, anchor=north west] at (9.65,3.35) {board wrapper (per pin)};
+  \draw[thick, fill=white] (11.0,2.75) -- (11.0,2.05) -- (11.7,2.4) -- cycle;
+  \draw[w] (5.0,2.4) -- (11.0,2.4); \node[lab, above] at (8.0,2.4) {o\_gpio\_out[i]};
+  \draw[w] (4.6,0.6) -- (8.6,0.6) -- (8.6,1.6) -- (11.35,1.6) -- (11.35,2.2); \node[lab, above] at (10.0,1.6) {o\_gpio\_dir[i]};
+  \draw[ln] (11.7,2.4) -- (13.4,2.4); \node[jn] at (13.0,2.4) {};
+  \node[pin, right] at (13.4,2.4) {GPIO[i]};
+  \draw[w] (13.0,2.4) -- (13.0,-0.8) -- (lvl.east); \node[lab, above] at (11.2,-0.8) {i\_gpio\_in[i]};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 10:} GPIO (\code{gpio\_dev.sv} and the wrapper buffers).
+\end{minipage}
+\end{center}
+
+The GPIO device controls 32 bidirectional pins. \code{GPIO\_OUT} (+0) holds the
+value to drive, \code{GPIO\_DIR} (+4) chooses the direction per bit
+(1 = output, 0 = input; reset = all inputs) and \code{GPIO\_IN} (+8) returns the
+pin level: the driven value for outputs and the external value for inputs.
+The tri-state buffers (\code{GPIO[i] = dir[i] ? out[i] : 1'bz}) are placed in
+the board wrapper, as the specification requires. Our three applications do not
+use GPIO, so the DE10-Standard wrapper ties \code{i\_gpio\_in} to 0 and leaves
+the GPIO outputs unconnected.
+
+% =====================================================================
+\section{4. FPGA Implementation}
+
+\subsection{4.1. Board Wrapper}
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \draw[thick, draw=hcmutblue, rounded corners=4pt] (1.4,-3.6) rectangle (15.2,4.0);
+  \node[font=\small\bfseries, text=hcmutblue, anchor=north west] at (1.5,3.95) {simple\_riscv (board wrapper)};
+  \node[blk, minimum width=26mm, minimum height=14mm] (pll) at (3.8,2.2) {altpll u\_clock\_pll\\50 MHz $\times$16 / 40\\= 20 MHz};
+  \node[pin, left] at (0,2.4) {CLOCK\_50}; \draw[w] (0,2.4) -- ($(pll.west)+(0,0.2)$);
+  \node[pin, left] at (0,0.6) {KEY[0]};
+  \node[gate, minimum width=8mm] (inv) at (2.3,1.4) {NOT};
+  \draw[w] (0.6,0.6) |- (inv.west); \draw[w] (inv.east) -- ++(0.15,0) |- ($(pll.west)+(0,-0.35)$); \node[lab, above] at (2.95,1.5) {areset};
+  \node[gate, minimum width=10mm] (and) at (6.4,0.6) {AND};
+  \draw[w] (0,0.6) -- (and.west);
+  \draw[w] (pll.south) |- ($(and.north)+(0,0.25)$) -- (and.north); \node[lab, right] at (3.8,1.0) {locked};
+  \node[blk, minimum width=36mm, minimum height=68mm, font=\small\bfseries] (mcu) at (10.2,0.3) {};
+  \node[font=\small\bfseries] at (10.2,3.25) {milestone3 u\_mcu};
+  \draw[w] (pll.east) -- (8.4,2.2); \node[lab, above] at (6.6,2.2) {clk\_20mhz};
+  \node[lab, anchor=west] at (8.45,2.2) {i\_clk, i\_hps\_clk};
+  \draw[w] (and.east) -- (8.4,0.6); \node[lab, anchor=west] at (8.45,0.6) {i\_rstn};
+
+  \node[pin, left] at (0,-0.4) {SW[9:0]}; \draw[w] (0,-0.4) -- (8.4,-0.4); \node[lab, above] at (5.0,-0.4) {\{8'b0, SW[9:0]\}}; \node[lab, anchor=west] at (8.45,-0.4) {i\_sw[17:0]};
+  \node[pin, left] at (0,-1.1) {KEY[3:0]}; \draw[w] (0,-1.1) -- (8.4,-1.1); \node[lab, anchor=west] at (8.45,-1.1) {i\_key[3:0]};
+  \node[lab, align=left, anchor=west] at (1.6,-2.6) {Tied off: i\_gpio\_in = 0;\\i\_hps\_address/read/write/writedata/\\byteenable = 0 (mailbox unused here)};
+  \draw[ctl] (5.8,-2.6) -- (8.4,-2.6); \node[lab, anchor=west] at (8.45,-2.6) {i\_gpio\_in, i\_hps\_*};
+
+  \draw[w] (12.0,2.6) -- (16.6,2.6); \node[pin, right] at (16.6,2.6) {LEDR[9:0]}; \node[lab, above] at (14.0,2.6) {o\_ledr[9:0]};
+  \draw[w] (12.0,1.6) -- (16.6,1.6); \node[pin, right] at (16.6,1.6) {HEX0..HEX5[6:0]}; \node[lab, above] at (14.0,1.6) {o\_hex0..5};
+  \draw[wb] (12.0,0.4) -- (16.6,0.4); \node[pin, right, align=left] at (16.6,0.4) {DRAM\_ADDR/BA/DQ,\\RAS\_N/CAS\_N/WE\_N/...}; \node[lab, above] at (14.0,0.4) {SDRAM (64 MB)};
+  \node[lab, align=left, anchor=west] at (12.2,-1.4) {unused: o\_ledg, o\_ledb,\\o\_hex6, o\_hex7, o\_gpio\_*,\\debug outputs};
+  \node[lab, align=left, anchor=west] at (15.4,-2.8) {VGA, audio, ADC, IrDA, I2C:\\driven to inactive constants};
+\end{tikzpicture}}\par\vspace{4pt}
+\textbf{Figure 11:} Implemented board wrapper
+(\code{04\_fpga/altera/simple\_riscv/simple\_riscv.v}, DE10-Standard,
+5CSXFC6D6F31C6).
+\end{minipage}
+\end{center}
+
+The wrapper only contains the clock, the reset and the pin connections:
+\begin{itemize}\itemsep0pt
+\item \textbf{Clock.} A Cyclone V PLL turns the 50 MHz \code{CLOCK\_50} into a
+20 MHz MCU clock. The single-cycle path (IMEM read on the falling edge,
+register file, ALU, bus decode, device read, write-back) does not fit in 20 ns
+at 50 MHz, so the clock is lowered.
+\item \textbf{Reset.} \code{i\_rstn = KEY[0] \& pll\_locked}. Pressing KEY[0]
+also resets the PLL, so the MCU only leaves reset after the clock is stable.
+\item \textbf{Inputs/outputs.} SW[9:0] are zero-extended to 18 bits; LEDR[9:0]
+and HEX0..HEX5 take the low part of the MCU outputs. The HPS mailbox port is
+tied inactive in this image; GPIO is not used by our applications.
+\end{itemize}
+The program is preloaded into IMEM (M10K) through \code{\$readmemh} of the
+selected \code{*\_4b.hex} file in \code{imem.sv}; data and stack are in the
+SDRAM through \code{sdram\_controller}.
+
+\subsection{4.2. Timing and Resources}
+
+The clock that drives \code{milestone3} is the PLL output
+\code{u\_clock\_pll|...|divclk}: period 50.000 ns (20 MHz), duty cycle 50\%,
+derived from \code{CLOCK\_50} (20.000 ns) with \code{derive\_pll\_clocks}. All
+values below come from Quartus Prime 18.1 Lite (Fitter and Timing Analyzer
+reports, Nov 28 2026).
+
+\textbf{Table 2:} Timing and resource usage.
+
+\begin{tabular}{@{}p{0.45\linewidth}p{0.50\linewidth}@{}}
+\toprule
+\textbf{Item} & \textbf{Your result} \\
+\midrule
+Board clock / MCU clock (MHz) & 50 / 20 \\
+Worst setup slack / worst hold slack (ns) & +2.005 (Slow 1100mV 85C) / +0.168 (Fast 1100mV 0C) \\
+Maximum frequency, Fmax (MHz) & 21.74 (Slow 1100mV 85C model) \\
+Logic elements or ALMs (used / available) & 1\,949 / 41\,910 ALMs (5\%) \\
+Registers & 1\,521 \\
+Memory bits (used / available) & 524\,288 / 5\,662\,720 (9\%), 64 M10K blocks \\
+\bottomrule
+\end{tabular}
+
+Both slacks are positive in all four corners, so the design meets timing at
+20 MHz. The 524\,288 memory bits are exactly the 64 KiB IMEM; data memory is
+in the external SDRAM, so it uses no on-chip RAM. No DSP block is used,
+since the core is RV32I only (multiplication is done in software).
+
+\subsection{4.3. Applications}
+
+All three applications are written in freestanding C, compiled for RV32I with
+\code{riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32}; a short
+\code{startup.S} only sets \code{sp} and calls the C entry point. All
+behaviour is in software: multiplication is shift-and-add, division is done
+bit by bit, and the seven-segment patterns are produced by the program. No
+RV32M instruction or C runtime helper is used. They target three entries in
+Table 17 of the specification: \emph{Large factorial} (Hard, 3 points),
+\emph{Large Fibonacci} (Hard, 3 points) and \emph{Square root} (Medium,
+2 points). For convenience on the FPGA board, \emph{Large factorial} and
+\emph{Large Fibonacci} share one C source file (\code{factorial\_fibonacci.c})
+with separate compute triggers (\code{KEY[2]} and \code{KEY[3]}), and are
+reported independently below.
+
+\textbf{Table 3:} Applications on the board.
+
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}@{}}
+\toprule
+\textbf{Application} & \textbf{Input Devices used} & \textbf{Output Devices used} & \textbf{FPGA board used} \\
+\midrule
+Large factorial & \
+SW[1:0] (digit select), \newline KEY[1] (increment digit),\newline KEY[2] (compute $n!$),\newline SW[4:2] (result page),\newline KEY[0] (reset) & HEX0--HEX3 (input),\newline HEX0--HEX5 (6-digit result page),\newline \code{E} on HEX0 when $n > 20$, LEDR[9:0] (input value) & DE10-Standard \\
+\addlinespace
+Large Fibonacci & SW[1:0] (digit select),\newline KEY[1] (increment digit),\newline KEY[3] (compute $F_n$),\newline SW[4:2] (result page),\newline KEY[0] (reset) & HEX0--HEX3 (input),\newline HEX0--HEX5 (6-digit result page), \code{E} on HEX0 when $n > 93$, LEDR[9:0] (input value) & DE10-Standard \\
+\addlinespace
+Square root & SW[1:0] (digit select),\newline KEY[1] (increment digit),\newline KEY[2] (compute),\newline KEY[0] (reset) & HEX0--HEX3 (input, then $\sqrt{x}$ with two implied decimals),\newline LEDR[9:0] (input value) & DE10-Standard \\
+\bottomrule
+\end{tabular}
+
+\textbf{Large factorial.} Implemented in \code{factorial\_fibonacci.c}
+(triggered by KEY[2]), this application computes the unsigned 64-bit
+factorial $n!$ for $0 \le n \le 20$. The user builds a four-digit decimal
+input $n$ using SW[1:0] to select a digit and KEY[1] to increment it (9 wraps
+to 0); the input is shown on HEX0--HEX3 and LEDR[9:0]. Pressing KEY[2]
+evaluates $n!$ iteratively with a software 64-bit $\times$ 32-bit
+shift-and-add multiply (\code{multiply\_u64\_u32}); any input $n > 20$
+displays \code{E} on HEX0. The 64-bit result is converted into 20 decimal
+digits by repeated bit-by-bit restoring division by 10 and scrolled across
+the six HEX digits in 6-digit pages selected by SW[4:2] (page 0 holds the
+least significant digits). For example,
+$20! = 2\,432\,902\,008\,176\,640\,000$ shows \code{640000} (page 0),
+\code{008176} (page 1), \code{432902} (page 2) and \code{2} (page 3).
+
+\textbf{Large Fibonacci.} Implemented in the same firmware
+(\code{factorial\_fibonacci.c}, triggered by KEY[3]), this application
+computes the unsigned 64-bit Fibonacci number $F_n$ for $0 \le n \le 93$. The
+user enters the four-digit index $n$ with SW[1:0] and KEY[1] (shown on
+HEX0--HEX3 and LEDR[9:0]) and presses KEY[3]; inputs $n > 93$ display
+\code{E} on HEX0. Starting from $F_0 = 0$ and $F_1 = 1$, $F_n$ is computed
+iteratively with 64-bit additions, converted into 20 decimal digits by
+repeated bit-by-bit division by 10, and scrolled on HEX0--HEX5 in 6-digit
+pages selected by SW[4:2]. For example,
+$F_{93} = 12\,200\,160\,415\,121\,876\,738$ shows \code{876738} (page 0),
+\code{415121} (page 1), \code{200160} (page 2) and \code{12} (page 3).
+
+\textbf{Square root.} The user builds a four-digit input 0000--9999: SW[1:0]
+selects a digit, each KEY[1] press increments it (9 wraps to 0), and KEY[2]
+computes. The program finds $\lfloor\sqrt{x\cdot 10^4}\rfloor$ by binary search
+and rounds it to the nearest hundredth, so the HEX display shows $\sqrt{x}$
+with two implied decimals (e.g.\ input 1000 $\rightarrow$ \code{3162} =
+31.62; the DE10 HEX has no decimal-point segment). Key presses are detected on rising edges in software.
+
+\Needspace{0.62\textheight}
+\textbf{Large factorial board results.} Figure 12 shows the input and result
+pages for $15! = 1\,307\,674\,368\,000$.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\appshot{Figures/factorial_01.png}{(a) Entered input $n=15$.}
+\hfill
+\appshot{Figures/factorial_02.png}{(b) Result page 0: \code{368000}.}
+
+\vspace{6pt}
+\appshot{Figures/factorial_03.png}{(c) Result page 1: \code{307674}.}
+\hfill
+\appshot{Figures/factorial_04.png}{(d) Result page 2: \code{000001}.}
+
+\vspace{3pt}
+\textbf{Figure 12:} Large factorial application on the DE10-Standard.
+\end{minipage}
+\end{center}
+
+\Needspace{0.34\textheight}
+\textbf{Large Fibonacci board results.} Figure 13 shows the input and result
+pages for $F_{50} = 12\,586\,269\,025$.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\appshot[0.32\linewidth]{Figures/Fibonaci_01.png}{(a) Entered input $n=50$.}\hfill%
+\appshot[0.32\linewidth]{Figures/Fibonaci_02.png}{(b) Result page 0: \code{269025}.}\hfill%
+\appshot[0.32\linewidth]{Figures/Fibonaci_03.png}{(c) Result page 1: \code{012586}.}
+
+\vspace{3pt}
+\textbf{Figure 13:} Large Fibonacci application on the DE10-Standard.
+\end{minipage}
+\end{center}
+
+\Needspace{0.38\textheight}
+\textbf{Square-root board results.} Figure 14 shows the input and result for
+$\sqrt{1009} \approx 31.76$.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\appshot{Figures/int_sqrt_01.png}{(a) Entered input $x=1009$.}
+\hfill
+\appshot{Figures/int_sqrt_02.png}{(b) Result: \code{3176} ($31.76$).}
+
+\vspace{3pt}
+\textbf{Figure 14:} Square-root application on the DE10-Standard.
+\end{minipage}
+\end{center}
+
+\textbf{Video link (optional)}
+
+\fbox{\parbox{0.92\linewidth}{\href{https://drive.google.com/drive/folders/15iEUYIqmCEzojyr5aex2T_T8y7w59n1P?usp=drive_link}{https://drive.google.com/drive/folders/15iEUYIqmCEzojyr5aex2T\_T8y7w59n1P?usp=drive\_link}}}
+
+\end{document}
