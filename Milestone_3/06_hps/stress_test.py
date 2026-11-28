@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Send deterministic calculator requests and compare returned MCU results."""
+"""Send deterministic calculator requests and compare returned HPS results."""
 
 import argparse
 import random
@@ -55,7 +55,7 @@ def make_cases(count: int, seed: int) -> list[tuple[int, int, int]]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Send calculator requests and compare the MCU result returned by HPS."
+        description="Send calculator requests and compare the result returned by HPS."
     )
     parser.add_argument(
         "port",
@@ -135,7 +135,7 @@ def main() -> int:
                 response = port.readline()
                 if not response:
                     raise TimeoutError(
-                        f"case {index}/{args.count}: timed out waiting for HPS result response"
+                        f"case {index}/{args.count}: timed out waiting for HPS calculator response"
                     )
                 if response.startswith(b"ERR "):
                     raise RuntimeError(

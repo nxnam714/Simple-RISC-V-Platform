@@ -1,31 +1,115 @@
-# HPS calculator service
+# HPS UART calculator
 
-This Linux service is a userspace program for HPS Linux. It implements the HPS
-side of the calculator protocol:
+The PC sends one newline-delimited calculator request over UART. Choose where
+the calculation runs at build time:
 
-1. Read a newline-delimited request from a configured 115200-8N1 UART.
-2. Validate signed 8-bit operands and the operation code (`0` add, `1` subtract,
-   `2` multiply, `3` signed divide).
-3. Write the request fields to the FPGA mailbox through `/dev/mem`.
-4. Wait for the matching `RES_SEQ` completion sequence.
+- **MMIO mode** (default): HPS validates the request, submits it to the FPGA
+  mailbox through `/dev/mem`, waits for the RISC-V MCU, then returns the MCU
+  result over UART. This requires the FPGA mailbox design and verified bridge
+  addresses.
+- **No-MMIO mode**: HPS calculates in C and returns the result over UART. It
+  does not access `/dev/mem`, FPGA MMIO, the mailbox, or the RISC-V MCU.
 
-After `RES_SEQ` matches the request sequence, the service reads `RES_VALUE` and
-`RES_STATUS` and responds to the UART with
-`OK <sequence> <status> <signed-result>`. Invalid requests and timeouts are
-reported as `ERR ...`. This lets the Python stress test compare MCU results
-automatically; the MCU also displays the result on the FPGA's HEX0-HEX5
-seven-segment displays.
+Both programs accept signed 8-bit decimal operands (`-128` through `127`) and
+operation `0` add, `1` subtract, `2` multiply, `3` signed divide (truncate
+toward zero). Send:
+
+```text
+A B OP\n
+```
+
+They return `OK <sequence> <status> <result>\n`. Status `0` means success;
+status `1` means division by zero, with result `0`. Malformed or out-of-range
+requests return `ERR ...`. Sequence increments for each valid request.
 
 ## Build
 
+From this directory:
+
 ```sh
-make
+make USE_MMIO=1
 ```
 
-The host build only checks that the service compiles. It does not configure or
-access HPS hardware.
+This is the default and builds `build/calculator_service-mmio` plus
+`build/uart_echo`. The MMIO service requires a compatible FPGA mailbox image.
 
-## Windows UART stress test
+To build the self-calculating HPS version instead:
+
+```sh
+make USE_MMIO=0
+```
+
+This builds `build/calculator_service-no-mmio` plus `build/uart_echo`. It is
+independent of FPGA mailbox addresses and is the mode to use when HPS should
+perform the calculation itself.
+
+The host build is useful for checking compilation but normally targets the
+development PC CPU, not the HPS. For the simplest board install, copy the
+selected `.c` file to HPS Linux and compile it there with:
+
+```sh
+# MMIO version
+gcc -std=c11 -O2 -Wall -Wextra -Werror \
+  -o calculator_service calculator_service.c
+
+# No-MMIO version
+gcc -std=c11 -O2 -Wall -Wextra -Werror \
+  -o calculator_service calculator_service_no_mmio.c
+```
+
+## Run on HPS Linux
+
+For **no-MMIO mode**, run:
+
+```sh
+./calculator_service --uart /dev/ttyS0
+```
+
+For **MMIO mode**, `--mailbox-address` takes the physical HPS address assigned
+to this project's REQ_A/REQ_B/REQ_OP/REQ_SEQ mailbox. This is the same
+single-address style used by the template `hps_calculator`, but its example
+address is not automatically valid here: the FPGA address map must assign this
+mailbox and the loaded MCU firmware must use this project's register protocol.
+
+```sh
+sudo ./calculator_service \
+  --uart /dev/ttyS0 \
+  --mailbox-address 0x<verified-physical-mailbox-address> \
+  --timeout-ms 5000
+```
+
+For example, use `--mailbox-address 0xff206000` **only if** your generated
+Platform Designer map confirms that exact physical address for this project's
+mailbox. The template's `hps_calculator` uses a different COMMAND/RESPONSE/
+CONTROL mailbox protocol and cannot be substituted for this app's
+REQ_A/REQ_B/REQ_OP/REQ_SEQ protocol.
+
+The previous separate-address form is also accepted:
+
+```sh
+sudo ./calculator_service \
+  --uart /dev/ttyS0 \
+  --bridge-base 0x<verified-bridge-base> \
+  --bridge-span 0x<verified-bridge-span> \
+  --mailbox-offset 0x<verified-mailbox-offset> \
+  --timeout-ms 5000
+```
+
+Replace `/dev/ttyS0` with the actual HPS UART device. The DE10-Standard
+USB-UART is often also the Linux console. If it is the console/getty UART,
+login output will interfere with calculator traffic and the program will take
+over that port. Disable the console/getty first, use a separate UART, or launch
+the service through another access method such as SSH. Stop it with Ctrl-C.
+
+On the PC, configure the corresponding serial port for 115200 baud, 8 data
+bits, no parity, 1 stop bit, and no flow control. Send each request with a
+newline, then read one response line. For example, `7 -2 3\n` should return
+`OK 1 0 -3\n`.
+
+The optional `uart_echo` program only returns received bytes; it does not
+calculate and is not needed for either calculator mode.
+
+## PC UART stress test
 
 Install Python and pyserial on the PC:
 
@@ -35,64 +119,8 @@ py stress_test.py --scan
 py stress_test.py COM3 --count 100
 ```
 
-`--scan` lists detected serial ports and their descriptions; find the DE10
-USB-UART entry (for example `COM5`), then pass its port name to the test command.
-The same scan can be performed directly from Python:
-
-```python
-from serial.tools import list_ports
-
-for port in list_ports.comports():
-    print(f"{port.device}: {port.description}")
-```
-
-The script sends requests one at a time and waits for a response before sending the next.
-It compares returned status and value against Python arithmetic, including
-signed operand boundaries, all four operations, division-by-zero requests, and
-seeded random requests. Use `--quiet` to print only progress.
-
-
-## Board configuration
-
-All hardware-specific values are required at launch; the service deliberately
-does not assume physical addresses or device names:
-
-```sh
-sudo ./build/calculator_service \
-  --uart /dev/ttyS0 \
-  --bridge-base 0x<verified-bridge-base> \
-  --bridge-span 0x<verified-bridge-span> \
-  --mailbox-offset 0x<Platform-Designer-mailbox-offset> \
-  --timeout-ms 5000
-```
-
-Obtain the bridge mapping, span, and mailbox offset from the generated
-Platform Designer system and the running Linux device tree. Do not copy example
-addresses from another DE10-Standard image. `/dev/mem` access usually requires
-root or an equivalent device/driver policy.
-
-The DE10-Standard USB-UART is commonly the HPS UART used by the Linux console.
-Before using it for calculator input, confirm the board image configuration and
-disable the serial console/getty on that port or select another UART. Otherwise
-login/kernel output can corrupt the request stream.
-
-## Mailbox register map
-
-All registers are little-endian 32-bit words. The offset is relative to the
-mailbox's HPS bridge address.
-
-| Offset | Register | Writer | Meaning |
-|---:|---|---|---|
-| `0x00` | `REQ_A` | HPS | Sign-extended operand A |
-| `0x04` | `REQ_B` | HPS | Sign-extended operand B |
-| `0x08` | `REQ_OP` | HPS | Operation code 0 through 3 |
-| `0x0c` | `REQ_SEQ` | HPS | Request sequence, written last |
-| `0x10` | `RES_VALUE` | MCU | Sign-extended signed result; available for debug, not read by HPS |
-| `0x14` | `RES_STATUS` | MCU | 0 OK, 1 divide by zero, 2 invalid request; available for debug |
-| `0x18` | `RES_SEQ` | MCU | Completed request sequence, written last |
-
-The mailbox is mapped into the RISC-V bus at `0x40007000`; it is not in SDRAM.
-On successful requests, the MCU displays only the result in signed decimal on
-HEX0-HEX4, with a minus sign on HEX5 when needed. Division by zero and invalid
-requests display `E`. The existing standalone SW/KEY-to-HEX/LED calculator
-remains separate and unchanged.
+The script sends requests one at a time and compares returned results against
+Python arithmetic, including signed operand boundaries, all four operations,
+division by zero, and seeded random requests. Use `--quiet` to print only
+progress. Run the stress test with either mode; MMIO mode verifies the MCU
+path, while no-MMIO mode verifies HPS-side arithmetic and UART handling.

@@ -34,10 +34,12 @@ static volatile sig_atomic_t stopping;
 typedef struct {
     const char *uart_path;
     const char *mem_path;
+    uint64_t mailbox_address;
     uint64_t bridge_base;
     uint64_t bridge_span;
     uint64_t mailbox_offset;
     unsigned timeout_ms;
+    bool have_mailbox_address;
 } options_t;
 
 typedef struct {
@@ -56,8 +58,9 @@ static void on_signal(int signal_number)
 static void print_usage(const char *program)
 {
     fprintf(stderr,
-        "Usage: %s --uart DEVICE --bridge-base ADDRESS --bridge-span BYTES "
-        "--mailbox-offset BYTES [--mem-device PATH] [--timeout-ms N]\n",
+        "Usage: %s --uart DEVICE (--mailbox-address ADDRESS | "
+        "--bridge-base ADDRESS --bridge-span BYTES --mailbox-offset BYTES) "
+        "[--mem-device PATH] [--timeout-ms N]\n",
         program);
 }
 
@@ -80,6 +83,7 @@ static bool parse_options(int argc, char **argv, options_t *options)
     bool have_base = false;
     bool have_span = false;
     bool have_offset = false;
+    bool have_legacy_address_parts = false;
 
     memset(options, 0, sizeof(*options));
     options->mem_path = "/dev/mem";
@@ -97,15 +101,23 @@ static bool parse_options(int argc, char **argv, options_t *options)
         else if (strcmp(name, "--mem-device") == 0) {
             options->mem_path = value;
         }
+        else if (strcmp(name, "--mailbox-address") == 0) {
+            options->have_mailbox_address =
+                parse_u64(value, &options->mailbox_address);
+            if (!options->have_mailbox_address) return false;
+        }
         else if (strcmp(name, "--bridge-base") == 0) {
+            have_legacy_address_parts = true;
             have_base = parse_u64(value, &options->bridge_base);
             if (!have_base) return false;
         }
         else if (strcmp(name, "--bridge-span") == 0) {
+            have_legacy_address_parts = true;
             have_span = parse_u64(value, &options->bridge_span);
             if (!have_span) return false;
         }
         else if (strcmp(name, "--mailbox-offset") == 0) {
+            have_legacy_address_parts = true;
             have_offset = parse_u64(value, &options->mailbox_offset);
             if (!have_offset) return false;
         }
@@ -119,8 +131,13 @@ static bool parse_options(int argc, char **argv, options_t *options)
         }
     }
 
-    return options->uart_path != NULL &&
-           have_base && have_span && have_offset &&
+    if (options->uart_path == NULL) return false;
+    if (options->have_mailbox_address) {
+        return !have_legacy_address_parts &&
+               options->mailbox_address <= UINT32_MAX - MAILBOX_BYTES + 1u;
+    }
+
+    return have_base && have_span && have_offset &&
            options->bridge_span >= MAILBOX_BYTES &&
            options->mailbox_offset <= options->bridge_span - MAILBOX_BYTES;
 }
@@ -181,11 +198,15 @@ static bool map_mailbox(const options_t *options, mailbox_t *mailbox)
         return false;
     }
 
-    physical_address = options->bridge_base + options->mailbox_offset;
-    if (physical_address < options->bridge_base) {
-        fprintf(stderr, "bridge address overflow\n");
-        close(mailbox->fd);
-        return false;
+    if (options->have_mailbox_address) {
+        physical_address = options->mailbox_address;
+    } else {
+        physical_address = options->bridge_base + options->mailbox_offset;
+        if (physical_address < options->bridge_base) {
+            fprintf(stderr, "bridge address overflow\n");
+            close(mailbox->fd);
+            return false;
+        }
     }
     if ((physical_address & 3u) != 0) {
         fprintf(stderr, "mailbox physical address must be 32-bit aligned\n");
