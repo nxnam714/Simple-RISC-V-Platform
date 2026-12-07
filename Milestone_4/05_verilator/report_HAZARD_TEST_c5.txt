@@ -1,0 +1,14 @@
+PASS haz                                                                    18710 ns
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Console lines with PASS = 1, with FAIL = 0
+Total cycles         = 934
+Total instructions   = 824
+IPC                  = 0.8822
+Total branches/jumps = 241
+Mispredictions       = 50
+Prediction accuracy  = 79.25 %
+RESULT = PASS
+============================================================

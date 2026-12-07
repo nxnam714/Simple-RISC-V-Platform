@@ -1,0 +1,41 @@
+
+
+HCMUT - Computer Architecture Laboratory - DOELAB
+
+Milestone 3 system test
+
+[1] Prime numbers
+Input    : N = 50000
+Result   : 5133 primes below N, last 5 = [49943, 49957, 49991, 49993, 49999]
+Expected : 5133 primes below N, last 5 = [49943, 49957, 49991, 49993, 49999]
+Read     : GPIO = 50000
+Write    : LEDR = 5133
+PASS    Prime count matches                                              86973130 ns
+
+[2] Linear regression
+Input    : x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+           y = [2.3, 4.1, 7.8, 8.6, 12.9, 13.4, 17.7, 18.2, 22.6, 23.9]
+Result   : y = 2.4467x - 0.3067
+Expected : y = 2.4467x - 0.3067
+Read     : SW = x, y (one entry per read)
+Write    : LEDR = 24467, -3067 (one entry per write)
+PASS    Fitted line matches                                              87801810 ns
+
+[3] Big numbers
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+TIMEOUT after cycles = 5000000
+The program never finished. Check the core, the bus, and that DMEM starts at 0x8400_0000.
+The program stopped inside group = 3
+Check groups passed  = 2/8
+Total cycles         = 5000000
+Total instructions   = 1696191
+IPC                  = 0.3392
+Total branches/jumps = 280738
+Mispredictions       = 269459
+Prediction accuracy  = 4.02 %
+SCORE                = 0.00 / 1.00
+RESULT = FAIL
+============================================================

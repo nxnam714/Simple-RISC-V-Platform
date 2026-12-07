@@ -1,0 +1,13 @@
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Console lines with PASS = 0, with FAIL = 0
+Total cycles         = 1157
+Total instructions   = 810
+IPC                  = 0.7001
+Total branches/jumps = 242
+Mispredictions       = 168
+Prediction accuracy  = 30.58 %
+RESULT = FAIL
+============================================================

@@ -1,0 +1,37 @@
+
+
+HCMUT - Computer Architecture Laboratory - DOELAB
+Milestone 3 GPIO test
+
+[1] Input pins
+PASS    Each GPIO_IN bit follows its own input pin                          93710 ns
+PASS    Input pins do not affect each other                                129070 ns
+PASS    GPIO_IN is correct for 256 random input patterns                   268410 ns
+
+[2] Output pins
+PASS    Each GPIO_OUT bit drives its own output pin                        312110 ns
+PASS    Output pins do not affect each other                               341350 ns
+PASS    GPIO_IN reads back the value on output pins                        372150 ns
+
+[3] Pin direction
+PASS    Each GPIO_DIR bit sets the direction of its own pin                418950 ns
+PASS    Input pins ignore GPIO_OUT                                         434330 ns
+PASS    Output pins ignore the value driven from outside                   456650 ns
+PASS    Input and output pins work at the same time                        477830 ns
+PASS    Each pin changes between input and output                          514970 ns
+
+GPIO: 11/11 checks passed
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Console lines with PASS = 11, with FAIL = 0
+Pin checks passed    = 192/192
+Total cycles         = 26942
+Total instructions   = 20582
+IPC                  = 0.7639
+Total branches/jumps = 3813
+Mispredictions       = 2756
+Prediction accuracy  = 27.72 %
+RESULT = PASS
+============================================================

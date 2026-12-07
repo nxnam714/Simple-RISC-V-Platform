@@ -1,0 +1,59 @@
+
+
+HCMUT - Computer Architecture Laboratory - DOELAB
+Milestone 3 timer test
+
+[1] Timer measures instruction time
+PASS    Loop of 1 iteration takes 3 cycles                                 137750 ns
+FAIL    Loop of 2 iterations takes 5 cycles                                158890 ns
+        observed = 7 cycles, expected = 5 cycles
+FAIL    Loop of 10 iterations takes 21 cycles                              204650 ns
+        observed = 27 cycles, expected = 21 cycles
+FAIL    Loop of 1000 iterations takes 2001 cycles                          309970 ns
+        observed = 2003 cycles, expected = 2001 cycles
+FAIL    Loop of 50000 iterations takes 100001 cycles                      2410550 ns
+        observed = 100003 cycles, expected = 100001 cycles
+PASS    100 NOP instructions take 101 cycles                              2489430 ns
+FAIL    160 load and store instructions take 161 cycles                   2510990 ns
+        observed = 0x000000e0, expected = 0x000000a1
+FAIL    100 jump and branch instructions take 101 cycles                  2561270 ns
+        observed = 0x000000dd, expected = 0x00000065
+PASS    Two COUNT_LO reads in a row differ by 1                           2613910 ns
+
+[2] Timer control
+PASS    Count starts at 0 and goes up by 1 when EN is set                 2643130 ns
+PASS    CTRL reads back EN, and CLR reads 0                               2657110 ns
+PASS    Count holds when EN is 0                                          2676550 ns
+PASS    Count continues from the held value when EN is 1                  2693730 ns
+PASS    Writing CLR while running sets the count to 0                     2710170 ns
+PASS    Writing CLR while stopped sets the count to 0 and EN to 0         2729570 ns
+PASS    COUNT_HI stays 0 while the count is small                         2744950 ns
+
+[3] Timer measures C programs
+FAIL    Bubble sort of 64 words takes 23894 cycles                        3415710 ns
+        observed = 25314 cycles, expected = 23894 cycles
+FAIL    Tower of Hanoi with 10 disks takes 2258 cycles                    3555810 ns
+        observed = 2829 cycles, expected = 2258 cycles
+FAIL    CRC-32 of 1 KiB takes 63502 cycles                                4943830 ns
+        observed = 65558 cycles, expected = 63502 cycles
+FAIL    100 software multiplies take 12619 cycles                         5291830 ns
+        observed = 12827 cycles, expected = 12619 cycles
+FAIL    Byte copy of 1 KiB takes 7180 cycles                              5658850 ns
+        observed = 7184 cycles, expected = 7180 cycles
+PASS    HEX pins show each measured cycle count                           5766110 ns
+
+Cycle measurement: 11/22 checks passed
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Console lines with PASS = 11, with FAIL = 11
+Pin checks passed    = 42/42
+Total cycles         = 289575
+Total instructions   = 276518
+IPC                  = 0.9549
+Total branches/jumps = 84638
+Mispredictions       = 5342
+Prediction accuracy  = 93.69 %
+RESULT = FAIL
+============================================================

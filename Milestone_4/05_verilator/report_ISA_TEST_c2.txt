@@ -1,0 +1,145 @@
+
+
+====================================================================================================
+RESULT  TEST            CHECK                 DETAIL                              TIME
+----------------------------------------------------------------------------------------------------
+PASS    LUI             LUI.ENCODING          Upper-immediate placement               16950 ns
+PASS    LUI             LUI.LIMIT             Immediate boundary values               21510 ns
+PASS    LUI             LUI.VALUE             Immediate bit values                    25830 ns
+PASS    LUI             LUI.RANDOM            Random immediate values                 275430 ns
+PASS    LUI             1034 cases            All check groups passed                 279210 ns
+PASS    ADDI            ADDI.BASIC            Basic addition                          283390 ns
+PASS    ADDI            ADDI.IMM              Signed-immediate handling               9462270 ns
+PASS    ADDI            ADDI.RS1              Source-register selection               9475030 ns
+PASS    ADDI            ADDI.X0               Zero-register behavior                  9479170 ns
+PASS    ADDI            32802 cases           All check groups passed                 9482950 ns
+PASS    AUIPC           AUIPC.PC              PC-relative calculation                 9487090 ns
+PASS    AUIPC           AUIPC.IMM             Upper-immediate addition                9738130 ns
+PASS    AUIPC           AUIPC.WRAP            PC-addition wraparound                  9742690 ns
+PASS    AUIPC           1034 cases            All check groups passed                 9746470 ns
+PASS    ADD             ADD.BASIC             Basic addition                          9750690 ns
+PASS    ADD             ADD.VALUE             Addition result                         14633890 ns
+PASS    ADD             ADD.DEST              Destination-register selection          14648590 ns
+PASS    ADD             ADD.SOURCE            Source-register selection               14662590 ns
+PASS    ADD             ADD.RS1               Destination/source 1 overlap            14666770 ns
+PASS    ADD             ADD.RS2               Destination/source 2 overlap            14670950 ns
+PASS    ADD             ADD.SAME              Same-register operation                 14675090 ns
+PASS    ADD             15316 cases           All check groups passed                 14678870 ns
+PASS    SUB             SUB.BASIC             Basic subtraction                       14683090 ns
+PASS    SUB             SUB.VALUE             Subtraction result                      19566290 ns
+PASS    SUB             SUB.RS1               Destination/source 1 overlap            19570470 ns
+PASS    SUB             SUB.RS2               Destination/source 2 overlap            19574650 ns
+PASS    SUB             SUB.SAME              Same-register operation                 19578790 ns
+PASS    SUB             15252 cases           All check groups passed                 19582570 ns
+PASS    SLTI            SLTI.IMM              Signed-immediate comparison             28761510 ns
+PASS    SLTI            32768 cases           All check groups passed                 28765290 ns
+PASS    SLTIU           SLTIU.IMM             Unsigned-immediate comparison           37944230 ns
+PASS    SLTIU           32768 cases           All check groups passed                 37948010 ns
+PASS    SLT             SLT.VALUE             Signed comparison                       42831270 ns
+PASS    SLT             SLT.RS1               Destination/source 1 overlap            42835450 ns
+PASS    SLT             SLT.RS2               Destination/source 2 overlap            42839630 ns
+PASS    SLT             SLT.SAME              Same-register operation                 42843770 ns
+PASS    SLT             15251 cases           All check groups passed                 42847550 ns
+PASS    SLTU            SLTU.VALUE            Unsigned comparison                     47730810 ns
+PASS    SLTU            SLTU.RS1              Destination/source 1 overlap            47734990 ns
+PASS    SLTU            SLTU.RS2              Destination/source 2 overlap            47739170 ns
+PASS    SLTU            SLTU.SAME             Same-register operation                 47743310 ns
+PASS    SLTU            15251 cases           All check groups passed                 47747090 ns
+PASS    XORI            XORI.IMM              XORI immediate behavior                 56926030 ns
+PASS    XORI            32768 cases           All check groups passed                 56929810 ns
+PASS    ORI             ORI.IMM               ORI immediate behavior                  66108750 ns
+PASS    ORI             32768 cases           All check groups passed                 66112530 ns
+PASS    ANDI            ANDI.IMM              ANDI immediate behavior                 75291470 ns
+PASS    ANDI            32768 cases           All check groups passed                 75295250 ns
+PASS    XOR             XOR.VALUE             Bitwise XOR result                      80178510 ns
+PASS    XOR             XOR.RS1               Destination/source 1 overlap            80182690 ns
+PASS    XOR             XOR.RS2               Destination/source 2 overlap            80186870 ns
+PASS    XOR             XOR.SAME              Same-register operation                 80191010 ns
+PASS    XOR             15251 cases           All check groups passed                 80194790 ns
+PASS    OR              OR.VALUE              Bitwise OR result                       85078050 ns
+PASS    OR              OR.RS1                Destination/source 1 overlap            85082230 ns
+PASS    OR              OR.RS2                Destination/source 2 overlap            85086410 ns
+PASS    OR              OR.SAME               Same-register operation                 85090550 ns
+PASS    OR              15251 cases           All check groups passed                 85094330 ns
+PASS    AND             AND.VALUE             Bitwise AND result                      89977590 ns
+PASS    AND             AND.RS1               Destination/source 1 overlap            89981770 ns
+PASS    AND             AND.RS2               Destination/source 2 overlap            89985950 ns
+PASS    AND             AND.SAME              Same-register operation                 89990090 ns
+PASS    AND             15251 cases           All check groups passed                 89993870 ns
+PASS    SLLI            SLLI.SHAMT            Immediate shift behavior                90750410 ns
+PASS    SLLI            2688 cases            All check groups passed                 90754190 ns
+PASS    SRLI            SRLI.SHAMT            Immediate shift behavior                91510730 ns
+PASS    SRLI            2688 cases            All check groups passed                 91514510 ns
+PASS    SRAI            SRAI.SHAMT            Arithmetic shift behavior               92271050 ns
+PASS    SRAI            2688 cases            All check groups passed                 92274830 ns
+PASS    SLL             SLL.SHAMT             Register shift amount                   94859210 ns
+PASS    SLL             SLL.RS1               Destination/source 1 overlap            94863390 ns
+PASS    SLL             SLL.RS2               Destination/source 2 overlap            94867570 ns
+PASS    SLL             SLL.SAME              Same-register operation                 94871710 ns
+PASS    SLL             8067 cases            All check groups passed                 94875490 ns
+PASS    SRL             SRL.SHAMT             Register shift amount                   97459870 ns
+PASS    SRL             SRL.RS1               Destination/source 1 overlap            97464050 ns
+PASS    SRL             SRL.RS2               Destination/source 2 overlap            97468230 ns
+PASS    SRL             SRL.SAME              Same-register operation                 97472370 ns
+PASS    SRL             8067 cases            All check groups passed                 97476150 ns
+PASS    SRA             SRA.SHAMT             Register shift amount                   100060530 ns
+PASS    SRA             SRA.RS1               Destination/source 1 overlap            100064710 ns
+PASS    SRA             SRA.RS2               Destination/source 2 overlap            100068890 ns
+PASS    SRA             SRA.SAME              Same-register operation                 100073030 ns
+PASS    SRA             8067 cases            All check groups passed                 100076810 ns
+PASS    JAL             JAL.DEST              Link-register behavior                  100089670 ns
+PASS    JAL             JAL.OFFSET            Jump-offset handling                    100099850 ns
+PASS    JAL             50 cases              All check groups passed                 100103630 ns
+PASS    JALR            JALR.TARGET           Indirect target calculation             101418250 ns
+PASS    JALR            4096 cases            All check groups passed                 101422030 ns
+PASS    BEQ             BEQ.COMPARE           Equality comparison                     104528890 ns
+PASS    BEQ             BEQ.OFFSET            Branch-offset handling                  104546410 ns
+PASS    BEQ             7094 cases            All check groups passed                 104550190 ns
+PASS    BNE             BNE.COMPARE           Inequality comparison                   107519290 ns
+PASS    BNE             BNE.OFFSET            Branch-offset handling                  107536810 ns
+PASS    BNE             7094 cases            All check groups passed                 107540590 ns
+PASS    BLT             BLT.COMPARE           Signed comparison                       110579410 ns
+PASS    BLT             BLT.OFFSET            Branch-offset handling                  110596930 ns
+PASS    BLT             7094 cases            All check groups passed                 110600710 ns
+PASS    BGE             BGE.COMPARE           Signed comparison                       113637850 ns
+PASS    BGE             BGE.OFFSET            Branch-offset handling                  113655370 ns
+PASS    BGE             7094 cases            All check groups passed                 113659150 ns
+PASS    BLTU            BLTU.COMPARE          Unsigned comparison                     116697970 ns
+PASS    BLTU            BLTU.OFFSET           Branch-offset handling                  116715490 ns
+PASS    BLTU            7094 cases            All check groups passed                 116719270 ns
+PASS    BGEU            BGEU.COMPARE          Unsigned comparison                     119756410 ns
+PASS    BGEU            BGEU.OFFSET           Branch-offset handling                  119773930 ns
+PASS    BGEU            7094 cases            All check groups passed                 119777710 ns
+PASS    SW              SW.OFFSET             Address, data, and write mask           120232170 ns
+PASS    SW              1024 cases            All check groups passed                 120235950 ns
+PASS    LW              LW.OFFSET             Address and word data                   120628970 ns
+PASS    LW              1024 cases            All check groups passed                 120632750 ns
+PASS    SB              SB.OFFSET             Address, lane, and write mask           122438890 ns
+PASS    SB              4096 cases            All check groups passed                 122442670 ns
+PASS    LB              LB.OFFSET             Address, lane, and sign extension       124003050 ns
+PASS    LB              4096 cases            All check groups passed                 124006830 ns
+PASS    LBU             LBU.OFFSET            Address, lane, and zero extension       125567210 ns
+PASS    LBU             4096 cases            All check groups passed                 125570990 ns
+PASS    SH              SH.OFFSET             Address, lane, and write mask           126476010 ns
+PASS    SH              2048 cases            All check groups passed                 126479790 ns
+PASS    LH              LH.OFFSET             Address, lane, and sign extension       127261930 ns
+PASS    LH              2048 cases            All check groups passed                 127265710 ns
+PASS    LHU             LHU.OFFSET            Address, lane, and zero extension       128047850 ns
+PASS    LHU             2048 cases            All check groups passed                 128051630 ns
+
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Check groups passed  = 86/86
+Cases passed         = 404988/404988
+Pin checks passed    = 0/0
+Total cycles         = 6402610
+Total instructions   = 5497866
+IPC                  = 0.8587
+Total branches/jumps = 878368
+Mispredictions       = 452308
+Prediction accuracy  = 48.51 %
+SCORE                = 1.00 / 1.00
+RESULT = PASS
+============================================================

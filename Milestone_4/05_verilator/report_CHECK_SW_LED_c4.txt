@@ -1,0 +1,32 @@
+
+
+HCMUT - Computer Architecture Laboratory - DOELAB
+Milestone 3 switch and LED test
+
+[1] Switches
+PASS    Each SW bit follows its own switch                                  69090 ns
+PASS    Switches do not affect each other                                   86850 ns
+PASS    SW is 0x3FF when all are on, 0 when all are off                    104470 ns
+PASS    SW is correct for every on/off pattern of the 10 switches          656750 ns
+
+[2] LEDs
+PASS    LEDR[17:0] drives the red LED pins                                 685510 ns
+PASS    LEDG[7:0] drives the green LED pins                                701430 ns
+PASS    LEDB[0] drives the blue LED pin                                    715150 ns
+PASS    LEDs show the switch value and keep the value written             1051290 ns
+
+Switches and LEDs: 8/8 checks passed
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Console lines with PASS = 8, with FAIL = 0
+Pin checks passed    = 1592/1592
+Total cycles         = 53624
+Total instructions   = 46645
+IPC                  = 0.8699
+Total branches/jumps = 8011
+Mispredictions       = 2908
+Prediction accuracy  = 63.70 %
+RESULT = PASS
+============================================================

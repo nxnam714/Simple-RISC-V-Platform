@@ -1,0 +1,42 @@
+set_global_assignment -name FAMILY "Cyclone V"
+set_global_assignment -name DEVICE 5CSXFC6D6F31C6
+set_global_assignment -name TOP_LEVEL_ENTITY simple_riscv
+set_global_assignment -name SDC_FILE simple_riscv.sdc
+set_global_assignment -name ORIGINAL_QUARTUS_VERSION 18.1.0
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP 0
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 85
+set_global_assignment -name ERROR_CHECK_FREQUENCY_DIVISOR 256
+# FPGA build: block-RAM instruction memory, program loaded with $readmemh.
+set_global_assignment -name VERILOG_MACRO "ALTERA_PROJECT=1"
+# Processor configuration (Table 17): 1..5. Report must quote the one used here.
+set_global_assignment -name VERILOG_MACRO "CONFIG=5"
+set_global_assignment -name VERILOG_MACRO "IMEM_ADDR_WIDTH=16"
+set_global_assignment -name VERILOG_MACRO "PROGRAMFILE=\"../../02_test/c_program/factorial_fibonacci/build/factorial_fibonacci_4b.hex\""
+# Other applications: int_sqrt/build/int_sqrt_4b.hex
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/adder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/alu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/brc.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/bru.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/comparator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/dmem.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/gpio_dev.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/hex_dev.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/imem.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/immgen.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/input_dev.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/led_dev.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/lsu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/mcu_bus.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/milestone4.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/pipelined_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/predictor.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/reg32_bm.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/regfile.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/shifter.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/tb_device.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../00_src/timer_dev.sv
+set_global_assignment -name SYSTEMVERILOG_FILE simple_riscv.sv
+# Pin assignments (DE10-Standard)
+source ../DE10_configed_pin_assignment.qsf
