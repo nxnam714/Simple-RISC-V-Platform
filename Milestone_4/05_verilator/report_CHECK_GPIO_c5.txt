@@ -4,21 +4,21 @@ HCMUT - Computer Architecture Laboratory - DOELAB
 Milestone 3 GPIO test
 
 [1] Input pins
-PASS    Each GPIO_IN bit follows its own input pin                          85230 ns
-PASS    Input pins do not affect each other                                115230 ns
+PASS    Each GPIO_IN bit follows its own input pin                          85190 ns
+PASS    Input pins do not affect each other                                115150 ns
 PASS    GPIO_IN is correct for 256 random input patterns                   230130 ns
 
 [2] Output pins
-PASS    Each GPIO_OUT bit drives its own output pin                        266670 ns
-PASS    Output pins do not affect each other                               290510 ns
-PASS    GPIO_IN reads back the value on output pins                        315270 ns
+PASS    Each GPIO_OUT bit drives its own output pin                        266630 ns
+PASS    Output pins do not affect each other                               290430 ns
+PASS    GPIO_IN reads back the value on output pins                        315190 ns
 
 [3] Pin direction
-PASS    Each GPIO_DIR bit sets the direction of its own pin                353950 ns
-PASS    Input pins ignore GPIO_OUT                                         366970 ns
-PASS    Output pins ignore the value driven from outside                   385010 ns
-PASS    Input and output pins work at the same time                        402270 ns
-PASS    Each pin changes between input and output                          432170 ns
+PASS    Each GPIO_DIR bit sets the direction of its own pin                353910 ns
+PASS    Input pins ignore GPIO_OUT                                         366850 ns
+PASS    Output pins ignore the value driven from outside                   384730 ns
+PASS    Input and output pins work at the same time                        401990 ns
+PASS    Each pin changes between input and output                          431930 ns
 
 GPIO: 11/11 checks passed
 
@@ -27,11 +27,11 @@ SIMULATION SUMMARY
 ============================================================
 Console lines with PASS = 11, with FAIL = 0
 Pin checks passed    = 192/192
-Total cycles         = 22728
+Total cycles         = 22714
 Total instructions   = 20582
-IPC                  = 0.9056
+IPC                  = 0.9061
 Total branches/jumps = 3813
-Mispredictions       = 649
-Prediction accuracy  = 82.98 %
+Mispredictions       = 642
+Prediction accuracy  = 83.16 %
 RESULT = PASS
 ============================================================

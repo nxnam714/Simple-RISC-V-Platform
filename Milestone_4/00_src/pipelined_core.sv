@@ -243,8 +243,8 @@ module pipelined_core #(
       assign hz_rs1 = use1 & ld_ex & (ex_rd == id_rs1);
       assign hz_rs2 = use2 & ld_ex & (ex_rd == id_rs2);
       // WB -> ID bypass inside the decode stage.
-      assign id_rs1_data = (wb_rd_wren & (wb_rd == id_rs1)) ? wb_data : rf_rs1;
-      assign id_rs2_data = (wb_rd_wren & (wb_rd == id_rs2)) ? wb_data : rf_rs2;
+      assign id_rs1_data = (wb_rd_wren & (wb_rd == id_rs1) & (id_rs1 != 5'd0)) ? wb_data : rf_rs1;
+      assign id_rs2_data = (wb_rd_wren & (wb_rd == id_rs2) & (id_rs2 != 5'd0)) ? wb_data : rf_rs2;
     end
     else begin : g_hz_stall
       // No forwarding: wait until the producer has written the register file.

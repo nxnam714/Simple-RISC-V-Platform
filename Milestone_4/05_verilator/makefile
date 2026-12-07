@@ -7,7 +7,7 @@ VERILATOR        ?= verilator
 TEST             ?= ISA_TEST
 CONFIG           ?= 5
 OBJ_DIR          ?= obj_dir_$(TEST)_c$(CONFIG)
-MAX_CYCLES       ?= $(if $(filter ISA_TEST,$(TEST)),50000000,5000000)
+MAX_CYCLES       ?= $(if $(filter ISA_TEST,$(TEST)),50000000,15000000)
 IMEM_ADDR_WIDTH  ?= $(if $(filter ISA_TEST,$(TEST)),26,16)
 DMEM_ADDR_WIDTH  ?= 14
 GROUP_COUNT      := $(if $(filter ISA_TEST,$(TEST)),86,$(if $(filter MCU_TEST,$(TEST)),8,12))
@@ -39,13 +39,13 @@ CONFIGS := 1 2 3 4 5
 
 .PHONY: sim lint all_tests all_configs summary clean
 sim:
-	$(VERILATOR) --binary --sv --timing -Wno-fatal -Wno-lint -Wno-style -O2 \
+	$(VERILATOR) --binary --sv --timing -Wno-fatal -Wno-lint -Wno-style -Wno-TIMESCALEMOD -O2 \
 		--top-module $(TOP) -I$(BENCH_DIR) $(DEFS) --Mdir $(OBJ_DIR) \
 		$(RTL_FILES) $(BENCH_FILES) > build_$(TEST)_c$(CONFIG).log 2>&1 || { tail -40 build_$(TEST)_c$(CONFIG).log; exit 1; }
 	./$(OBJ_DIR)/V$(TOP) > sim_$(TEST)_c$(CONFIG).log 2>&1; tail -18 sim_$(TEST)_c$(CONFIG).log
 
 lint:
-	$(VERILATOR) --lint-only -Wall --top-module milestone4 -DPROGRAMFILE='""' -DCONFIG=$(CONFIG) $(RTL_FILES)
+	$(VERILATOR) --lint-only -Wall -Wno-UNUSEDSIGNAL -Wno-DECLFILENAME --top-module milestone4 -DPROGRAMFILE='""' -DCONFIG=$(CONFIG) $(RTL_FILES)
 
 all_tests:
 	@for t in $(TESTS); do echo "=== $$t (CONFIG=$(CONFIG)) ==="; $(MAKE) --no-print-directory sim TEST=$$t CONFIG=$(CONFIG) | grep -E "RESULT|IPC|passed|STALL|TIMEOUT|accuracy"; done

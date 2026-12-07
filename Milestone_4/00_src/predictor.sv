@@ -2,7 +2,7 @@
 //   0 none (always PC+4)      1 static: predict taken on any BTB hit
 //   2 bimodal (2-bit BHT)     3 G-share (2-bit PHT indexed by PC xor global history)
 // BTB : 2**BTB_N entries, tag = PC[31:BTB_N+2], target, "jal" flag, valid bit
-// BHT / PHT : 2**BHT_M two-bit saturating counters, reset to 01 (weakly not taken)
+// BHT / PHT : 2**BHT_M two-bit saturating counters, reset/initialized to 01 (weakly not taken)
 // The BTB and BHT/PHT are synchronous memories addressed with next_pc (and read enabled
 // together with the IMEM), so the prediction is ready in the cycle the instruction is fetched.
 module predictor #(
@@ -48,21 +48,18 @@ module predictor #(
     end
     else begin : g_pred
       // ---------------- BTB ----------------
-      logic [TAG_W+30:0]  btb_mem [2**BTB_N];       // {jal, tag, target[31:2]}
+      (* ramstyle = "M10K, no_rw_check" *) logic [TAG_W+30:0] btb_mem [0:2**BTB_N-1]; // {jal, tag, target[31:2]}
       logic [2**BTB_N-1:0] btb_valid;
-      logic [TAG_W+30:0]  btb_q;
-      logic               valid_q;
-      logic [BTB_N-1:0]   btb_rd_idx, btb_wr_idx;
+      logic [TAG_W+30:0]   btb_q;
+      logic                valid_q;
+      logic [BTB_N-1:0]    btb_rd_idx, btb_wr_idx;
 
       assign btb_rd_idx = i_next_pc[BTB_N+1:2];
       assign btb_wr_idx = i_upd_pc[BTB_N+1:2];
 
       always_ff @(posedge i_clk) begin
         if (i_upd_valid) btb_mem[btb_wr_idx] <= {i_upd_jal, i_upd_pc[31:BTB_N+2], i_upd_btb[31:2]};
-      end
-
-      always_ff @(posedge i_clk) begin
-        if (i_rden) btb_q <= btb_mem[btb_rd_idx];
+        if (i_rden)      btb_q               <= btb_mem[btb_rd_idx];
       end
 
       always_ff @(posedge i_clk or negedge i_rstn) begin
@@ -81,7 +78,7 @@ module predictor #(
       logic [29:0]       q_tgt;
       assign {q_jal, q_tag, q_tgt} = btb_q;
 
-      assign o_hit    = valid_q & (q_tag == i_pc[31:BTB_N+2]);
+      assign o_hit    = valid_q & (q_tag == i_pc[31:BTB_N+2]) & (i_pc[1:0] == 2'b00);
       assign o_target = {q_tgt, 2'b00};
 
       if (PRED == 1) begin : g_static
@@ -90,11 +87,12 @@ module predictor #(
         assign o_index = '0;
 
         logic unused_ok;
-        assign unused_ok = &{1'b0, q_jal, i_upd_index, i_upd_bht, i_upd_cond, i_upd_taken};
+        assign unused_ok = &{1'b0, q_jal, i_pc[BTB_N+1:2], i_next_pc[31:BTB_N+2], i_next_pc[1:0],
+                             i_upd_pc[1:0], i_upd_btb[1:0], i_upd_index, i_upd_bht, i_upd_cond, i_upd_taken};
       end
       else begin : g_dyn
         // ---------------- BHT (bimodal) / PHT (G-share) ----------------
-        logic [1:0]        cnt_mem [2**BHT_M];
+        (* ramstyle = "M10K, no_rw_check" *) logic [1:0] cnt_mem [0:2**BHT_M-1];
         logic [1:0]        cnt_q;
         logic [BHT_M-1:0]  idx_next, idx_q, ghr;
 
@@ -108,20 +106,20 @@ module predictor #(
         end
         else begin : g_gshare
           // Global history of committed conditional-branch outcomes (updated in EX).
-          logic [BHT_M-1:0] ghr_q;
+          logic [BHT_M-1:0] ghr_q, ghr_next;
+          assign ghr_next = i_upd_cond ? {ghr_q[BHT_M-2:0], i_upd_taken} : ghr_q;
+
           always_ff @(posedge i_clk or negedge i_rstn) begin
-            if (!i_rstn)         ghr_q <= '0;
-            else if (i_upd_cond) ghr_q <= {ghr_q[BHT_M-2:0], i_upd_taken};
+            if (!i_rstn) ghr_q <= '0;
+            else         ghr_q <= ghr_next;
           end
+
           assign ghr      = ghr_q;
-          assign idx_next = i_next_pc[BHT_M+1:2] ^ ghr_q;
+          assign idx_next = i_next_pc[BHT_M+1:2] ^ ghr_next;
         end
 
         always_ff @(posedge i_clk) begin
           if (i_upd_valid) cnt_mem[i_upd_index] <= i_upd_bht;
-        end
-
-        always_ff @(posedge i_clk) begin
           if (i_rden) begin
             cnt_q <= cnt_mem[idx_next];
             idx_q <= idx_next;
@@ -134,7 +132,8 @@ module predictor #(
         assign o_taken = o_hit & (q_jal | cnt_q[1]);
 
         logic unused_ok;
-        assign unused_ok = &{1'b0, ghr, i_upd_taken, i_upd_cond};
+        assign unused_ok = &{1'b0, ghr, i_pc[BTB_N+1:2], i_next_pc[31:BHT_M+2], i_next_pc[1:0],
+                             i_upd_pc[1:0], i_upd_btb[1:0], i_upd_taken, i_upd_cond};
       end
     end
   endgenerate

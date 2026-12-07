@@ -72,7 +72,7 @@ module milestone4 (
   // ---------------------------------------------------------------------------
   localparam int unsigned CONFIG_ID = `CONFIG;
   localparam int unsigned FWD_EN    = (CONFIG_ID == 1) ? 0 : 1;
-  localparam int unsigned PRED      = (CONFIG_ID <= 2) ? 0 :
+  localparam int unsigned PRED      = ((CONFIG_ID == 1) || (CONFIG_ID == 2)) ? 0 :
                                       (CONFIG_ID == 3) ? 1 :
                                       (CONFIG_ID == 4) ? 2 : 3;
 

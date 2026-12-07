@@ -1,0 +1,454 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.65cm,top=1.55cm,bottom=1.55cm,headheight=19pt,headsep=8pt,footskip=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{xcolor,graphicx,amsmath,amssymb,array,calc,longtable,booktabs,etoolbox,fancyhdr}
+\usepackage{microtype}
+\usepackage{needspace}
+\usepackage{tabularx}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit}
+\definecolor{hcmutblue}{HTML}{123A91}
+\definecolor{mutedorange}{HTML}{AE6B0C}
+\definecolor{answergray}{HTML}{6B6B6B}
+\hypersetup{hidelinks,pdfauthor={Group 09},pdftitle={Milestone 4 Report: Pipelined RISC-V Processor}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{secnumdepth}{-1}
+\renewcommand{\arraystretch}{1.15}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\bfseries Computer Architecture Laboratory - Milestone 4 Report: Pipelined RISC-V Processor}
+\renewcommand{\headrulewidth}{0.7pt}
+\fancyfoot[L]{\nouppercase{\leftmark}}
+\fancyfoot[R]{\textcolor{mutedorange}{\thepage}}
+\renewcommand{\footrulewidth}{0.7pt}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\renewcommand{\section}[1]{\clearpage\refstepcounter{section}\markboth{#1}{}\vspace*{-0.7em}{\LARGE\bfseries\color{hcmutblue}#1}\par\vspace{0.5em}}
+\renewcommand{\subsection}[1]{\markboth{#1}{}\vspace{0.6em}{\Large\bfseries\color{hcmutblue}#1}\par\vspace{0.25em}}
+\renewcommand{\subsubsection}[1]{\vspace{0.4em}{\large\bfseries\color{hcmutblue}#1}\par\vspace{0.2em}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\todo}[1]{\textcolor{mutedorange}{\textit{[TODO: #1]}}}
+\newcommand{\logoA}{\IfFileExists{Figures/image1.png}{\includegraphics[width=0.85\linewidth]{Figures/image1.png}}%
+  {\IfFileExists{Figures/hcmut.png}{\includegraphics[width=0.85\linewidth]{Figures/hcmut.png}}{}}}
+\newcommand{\logoB}{\IfFileExists{Figures/image2.png}{\includegraphics[width=0.72\linewidth]{Figures/image2.png}}{}}
+\tikzset{
+  blk/.style={draw=hcmutblue, fill=hcmutblue!7, thick, align=center, inner sep=3pt},
+  reg/.style={draw=mutedorange, fill=mutedorange!14, thick, align=center, inner sep=1.5pt, minimum width=4.5mm, minimum height=28mm, font=\tiny\bfseries},
+  w/.style={-{Latex[length=2mm]}, thick},
+  ctl/.style={-{Latex[length=2mm]}, densely dashed, thick, mutedorange},
+  lab/.style={font=\tiny, inner sep=1pt}
+}
+\newsavebox{\consolebox}
+\newenvironment{console}
+  {\begin{lrbox}{\consolebox}\begin{minipage}{0.92\linewidth}\footnotesize}
+  {\end{minipage}\end{lrbox}{\centering\fcolorbox{hcmutblue}{hcmutblue!3}{\usebox{\consolebox}}\par}}
+
+\begin{document}
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent\begin{minipage}[c]{0.13\textwidth}\logoA\end{minipage}%
+\begin{minipage}[c]{0.84\textwidth}\bfseries Vietnam National University Ho Chi Minh city\\Ho Chi Minh city University of Technology\end{minipage}
+\vspace{1mm}\hrule height 0.7pt
+\vfill
+\begin{center}
+{\LARGE\bfseries COMPUTER ARCHITECTURE LABORATORY\par}\vspace{3mm}
+{\large Milestone 4 Report: Pipelined RISC-V Processor\par}
+\end{center}
+\vspace{1.2cm}
+\begin{center}\begin{tabular}{@{}>{\bfseries}p{0.22\textwidth}p{0.52\textwidth}@{}}
+Status: & Report, Version 1.0\\
+Group: & 09\\
+Members: & Ho Ngoc Cuong - 2570082\\
+& Nguyen Xuan Nam - 2570462\\
+Instructors: & Khai Pham, Vy Luong\\
+Date: & 2026-Dec-07\\
+\end{tabular}\end{center}
+\vfill
+\hrule height 0.7pt\vspace{2mm}
+\noindent\begin{minipage}[c]{0.10\textwidth}\logoB\end{minipage}%
+\begin{minipage}[c]{0.86\textwidth}\bfseries D.O.E Lab\\Department of Electronics\end{minipage}
+\end{titlepage}
+
+% =====================================================================
+\section{1. Work Distribution}
+
+Both members collaborated across all aspects of Milestone 4, including the
+5-stage pipelined datapath, synchronous memory and bus adaptation, hazard
+detection and forwarding logic, static/bimodal/G-share branch predictors,
+verification across all five configurations, DE10-Standard FPGA integration,
+and report writing.
+
+\textbf{Table 1:} Contribution of each member.
+
+\begin{tabular}{@{}p{0.22\linewidth}p{0.14\linewidth}p{0.44\linewidth}p{0.13\linewidth}@{}}
+\toprule
+\textbf{Member} & \textbf{Student ID} & \textbf{Tasks} & \textbf{Contribution (\%)} \\
+\midrule
+Ho Ngoc Cuong & 2570082 & 5-stage pipelined RV32I core, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding units, static/bimodal/G-share branch predictors, 5-configuration simulation analysis, DE10-Standard FPGA build and report & 100\% \\
+\addlinespace
+Nguyen Xuan Nam & 2570462 & 5-stage pipelined RV32I core, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding units, static/bimodal/G-share branch predictors, 5-configuration simulation analysis, DE10-Standard FPGA build and report & 100\% \\
+\bottomrule
+\end{tabular}
+
+% =====================================================================
+\section{2. Simulation Results \& IPC Analysis}
+
+All five processor configurations required by Table~17 of the specification are
+implemented in a single parameterized design (\code{milestone4.sv}) selected by
+the preprocessor macro \code{+define+CONFIG=<1..5>} (defaulting to
+\code{CONFIG=5}). Every graded test (\code{ISA\_TEST}, \code{MCU\_TEST}) and
+practice device test (\code{CHECK\_REG}, \code{CHECK\_SW\_LED},
+\code{CHECK\_HEX}, \code{CHECK\_GPIO}, \code{HAZARD\_TEST}) passes across all
+five configurations.
+
+\subsection{2.1. Graded Test Summaries (Best Configuration: Configuration 5)}
+
+\begin{center}
+\begin{minipage}{0.48\linewidth}
+\begin{console}
+\begin{verbatim}
+================================================
+SIMULATION SUMMARY (ISA_TEST, CONFIG = 5)
+================================================
+Check groups passed  = 86/86
+Cases passed         = 404988/404988
+Pin checks passed    = 0/0
+Total cycles         = 6402610
+Total instructions   = 5497866
+IPC                  = 0.8587
+Total branches/jumps = 878368
+Mispredictions       = 452308
+Prediction accuracy  = 48.51 %
+SCORE                = 1.00 / 1.00
+RESULT = PASS
+================================================
+\end{verbatim}
+\end{console}
+\vspace{2pt}\centering\footnotesize\textbf{Figure 1:} \code{ISA\_TEST} summary (\code{CONFIG=5}).
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}
+\begin{console}
+\begin{verbatim}
+================================================
+SIMULATION SUMMARY (MCU_TEST, CONFIG = 5)
+================================================
+Check groups passed  = 8/8
+Cases passed         = 153/153
+Pin checks passed    = 118/118
+Total cycles         = 2175898
+Total instructions   = 2106670
+IPC                  = 0.9682
+Total branches/jumps = 377473
+Mispredictions       = 31059
+Prediction accuracy  = 91.77 %
+SCORE                = 1.00 / 1.00
+RESULT = PASS
+================================================
+\end{verbatim}
+\end{console}
+\vspace{2pt}\centering\footnotesize\textbf{Figure 2:} \code{MCU\_TEST} summary (\code{CONFIG=5}).
+\end{minipage}
+\end{center}
+
+\subsection{2.2. Performance Comparison Across All 5 Configurations}
+
+\textbf{Table 2:} Simulation results of \code{ISA\_TEST} and \code{MCU\_TEST} across Configurations 1--5.
+
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}c l l r r r r r@{}}
+\toprule
+\textbf{Cfg} & \textbf{Data Hazards} & \textbf{Branch Predictor} & \textbf{ISA Cycles} & \textbf{ISA IPC} & \textbf{MCU Cycles} & \textbf{MCU IPC} & \textbf{MCU CPI} \\
+\midrule
+1 & Stall only         & None (\code{PC + 4})  & 15\,697\,543 & 0.3502 & 5\,782\,988 & 0.3644 & 2.7444 \\
+2 & Stall \& Forwarding & None (\code{PC + 4})  &  6\,402\,610 & 0.8587 & 2\,798\,934 & 0.7527 & 1.3285 \\
+3 & Stall \& Forwarding & Static, predict taken &  6\,402\,610 & 0.8587 & 2\,201\,330 & 0.9570 & 1.0449 \\
+4 & Stall \& Forwarding & Bimodal (2-bit BHT)   &  6\,402\,610 & 0.8587 & 2\,177\,922 & 0.9673 & 1.0338 \\
+5 & Stall \& Forwarding & G-share (PHT + GHR)   &  6\,402\,610 & 0.8587 & 2\,175\,898 & 0.9682 & 1.0329 \\
+\bottomrule
+\end{tabular}}
+
+\textbf{Explanation of IPC differences between consecutive configurations:}
+\begin{itemize}\itemsep1pt
+\item \textbf{Config 1 $\rightarrow$ Config 2 (Adding Forwarding):} This step
+yields the single largest speedup on both benchmarks: \code{ISA\_TEST} IPC jumps
+by \textbf{+145.2\%} ($0.3502 \rightarrow 0.8587$, saving 9.29M stall cycles)
+and \code{MCU\_TEST} IPC more than doubles by \textbf{+106.6\%}
+($0.3644 \rightarrow 0.7527$, saving 2.98M cycles). Without forwarding, every
+RAW dependency against an instruction in EX, MEM, or WB stalls ID for 3, 2, or
+1 cycles respectively. Forwarding (\code{EX/MEM -> EX}, \code{MEM/WB -> EX},
+and \code{WB -> ID}) eliminates all ALU-use stalls completely and reduces
+distance-0 load-use hazards from 3 stall cycles down to 1 stall cycle.
+\item \textbf{Config 2 $\rightarrow$ Config 3 (Adding Static Predict-Taken BTB):}
+On \code{ISA\_TEST}, IPC remains $0.8587$ because \code{ISA\_TEST} is an
+unrolled straight-line self-check where each branch/jump PC executes only once
+(always missing in the BTB on first encounter). On \code{MCU\_TEST}, which is
+dominated by C loops (prime sieve, big-number arithmetic, matrix multiplication,
+sorting, searching, sine series), recording resolved branches and \code{jal}
+targets in the 64-entry BTB removes 298\,752 mispredictions ($\times 2$ flush
+cycles each $\approx 597.5\text{k}$ cycles saved), raising IPC by
+\textbf{+27.1\%} ($0.7527 \rightarrow 0.9570$).
+\item \textbf{Config 3 $\rightarrow$ Config 4 (Static $\rightarrow$ Bimodal 2-bit BHT):}
+A static predict-taken BTB mispredicts every time a previously seen conditional
+branch is \emph{not taken} (e.g., \code{if}-guards inside loops that usually
+fall through, or repeated loop exits). Adding the 256-entry 2-bit saturating
+BHT initialized to weakly not-taken (\code{01}) lets each branch learn its
+dominant direction and absorb single anomalous outcomes (such as a loop exit
+from state \code{11} $\rightarrow$ \code{10}) without flipping its prediction.
+Mispredictions on \code{MCU\_TEST} drop by another 11\,694 ($43\,761 \rightarrow
+32\,067$), raising IPC to $0.9673$.
+\item \textbf{Config 4 $\rightarrow$ Config 5 (Bimodal $\rightarrow$ G-share):}
+XOR-ing an 8-bit global history register (GHR) of committed conditional branch
+outcomes with \code{PC[9:2]} allows the 256-entry PHT to distinguish correlated
+branches and short alternating outcomes across nested loops and data-dependent
+conditionals (such as sorting/searching in \code{MCU\_TEST} and alternating
+loops in \code{HAZARD\_TEST}, where accuracy rises from $72.20\%$ in Bimodal to
+$80.50\%$ in G-share). On \code{MCU\_TEST}, mispredictions drop by a further
+1\,008 ($32\,067 \rightarrow 31\,059$), achieving the highest IPC of
+\textbf{0.9682}. (Note: \code{MCU\_TEST} retires $\sim 540$ fewer dynamic
+instructions in faster configurations because Group~8 formats and prints the
+decimal cycle counts of earlier groups over \code{tb\_device}, requiring fewer
+decimal-conversion iterations when cycle counts are smaller.)
+\end{itemize}
+
+% =====================================================================
+\section{3. Branch Prediction Design \& Accuracy}
+
+\subsection{3.1. Predictor Schemes, Organization, and Memory Sizes}
+
+All predictors live in \code{predictor.sv} and are addressed synchronously with
+\code{next\_pc} (gated by \code{o\_imem\_rden = flush | \~{}stall}), so the
+prediction for an instruction arrives in the exact same IF cycle as the
+instruction word from \code{imem.sv}. Indirect jumps (\code{jalr}) follow the
+recommended approach: they are neither predicted nor recorded in the BTB, so
+fetch continues at \code{PC + 4} and redirects to \code{\{alu\_data[31:1], 1'b0\}}
+in EX (1 misprediction of 2 cycles per \code{jalr}, eliminating any need for a
+full 32-bit target comparator in EX).
+
+\textbf{Table 3:} Branch predictor structures and hardware storage per configuration.
+
+\begin{tabular}{@{}c l p{0.62\linewidth}@{}}
+\toprule
+\textbf{Cfg} & \textbf{Scheme} & \textbf{Organization and Storage Size (\code{BTB\_N = 6}, \code{BHT\_M = 8})} \\
+\midrule
+1, 2 & None (implicit NT) & No BTB or BHT ($0\text{ bits}$). Fetch always selects \code{PC + 4}; every taken branch, \code{jal}, and \code{jalr} incurs a 2-cycle flush in EX. \\
+\addlinespace
+3 & Static (BTB, taken) & \textbf{BTB:} $2^{6} = 64$ entries indexed by \code{PC[7:2]}. Each entry holds \code{\{jal\_flag (1b), tag PC[31:8] (24b), target[31:2] (30b)\}} $= 55\text{ bits}$ in synchronous RAM ($3\,520\text{ bits}$) plus a 64-bit asynchronously reset \code{btb\_valid} vector ($3\,584\text{ bits}$ total). Any valid tag match on word-aligned \code{PC} predicts taken. \\
+\addlinespace
+4 & Bimodal (BTB + BHT) & \textbf{BTB:} 64 entries ($3\,584\text{ bits}$). \textbf{BHT:} $2^{8} = 256$ entries of 2-bit saturating counters ($512\text{ bits}$, initialized to \code{01} weakly not-taken), indexed by \code{PC[9:2]}. Predicts taken on BTB hit when \code{q\_jal | cnt\_q[1]}. Total $= 4\,096\text{ bits}$. \\
+\addlinespace
+5 & G-share (BTB + PHT) & \textbf{BTB:} 64 entries ($3\,584\text{ bits}$). \textbf{GHR:} 8-bit shift register recording resolved conditional branch outcomes (\code{ghr\_next = \{ghr[6:0], taken\}}). \textbf{PHT:} $2^{8} = 256 \times 2\text{-bit}$ counters ($512\text{ bits}$, initialized to \code{01}), indexed by \code{next\_pc[9:2] \^{} ghr\_next}. Total $= 4\,104\text{ bits}$. \\
+\bottomrule
+\end{tabular}
+
+\subsection{3.2. Mispredictions and Accuracy on \code{MCU\_TEST}}
+
+\textbf{Table 4:} Branch prediction statistics on \code{MCU\_TEST} (branch penalty $= 2$ cycles per misprediction).
+
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}c l r r r r@{}}
+\toprule
+\textbf{Cfg} & \textbf{Predictor} & \textbf{Retired Branches/Jumps} & \textbf{Mispredictions} & \textbf{Flush Penalty Cycles} & \textbf{Prediction Accuracy} \\
+\midrule
+1 & None (\code{PC + 4})  & 377\,722 & 342\,633 & 685\,266 &  9.29\% \\
+2 & None (\code{PC + 4})  & 377\,537 & 342\,513 & 685\,026 &  9.28\% \\
+3 & Static, predict taken & 377\,481 &  43\,761 &  87\,522 & 88.41\% \\
+4 & Bimodal (2-bit BHT)   & 377\,473 &  32\,067 &  64\,134 & 91.50\% \\
+5 & G-share (8-bit GHR)   & 377\,473 &  31\,059 &  62\,118 & 91.77\% \\
+\bottomrule
+\end{tabular}}
+
+\textbf{Analysis of accuracy progression on \code{MCU\_TEST}:}
+\begin{enumerate}\itemsep1pt
+\item \textbf{No predictor ($9.28\%$):} Roughly $90.7\%$ of all dynamic control
+transfers in \code{MCU\_TEST} are taken backward loop branches or unconditional
+function calls/returns (\code{jal}/\code{jalr}), so predicting \code{PC + 4} is
+only right on fall-through \code{if}-branches and final loop exits.
+\item \textbf{Static BTB ($88.41\%$):} Capturing fixed targets in the 64-entry
+BTB immediately predicts all recurring backward loop branches and \code{jal}
+calls after their first cold miss. The remaining $11.59\%$ mispredictions come
+from cold BTB misses, unpredicted \code{jalr} returns, loop exits, and
+mostly-not-taken forward conditional branches that hit in the BTB.
+\item \textbf{Bimodal ($91.50\%$):} Using $M = 8 > N = 6$ reduces counter
+aliasing while 2-bit hysteresis stops mostly-not-taken forward branches from
+being forced taken and prevents a single loop-exit not-taken outcome from
+causing a second misprediction when the loop re-enters.
+\item \textbf{G-share ($91.77\%$):} Forwarding the same-cycle EX update into
+\code{ghr\_next} before hashing \code{next\_pc[9:2] \^{} ghr\_next} lets
+correlated branches in sorting, searching, and multi-precision arithmetic
+separate their history states, cutting another $1\,008$ mispredictions. On
+shorter device tests (\code{CHECK\_REG}, \code{CHECK\_GPIO}), Bimodal slightly
+outperforms G-share ($84.21\%$ vs.\ $81.91\%$) because G-share spreads each
+branch across multiple PHT entries that need longer warm-up, matching the
+theoretical trade-off noted in Section~5.5 of the specification.
+\end{enumerate}
+
+% =====================================================================
+\section{4. Pipelined Architecture \& Hazard Resolution}
+
+\subsection{4.1. Five-Stage Pipeline and Synchronous Bus/Memory Design}
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[blk, minimum width=20mm, minimum height=14mm] (if)  at (0,0)    {\textbf{IF}\\PC, +4\\IMEM, Pred};
+  \node[reg]                                          (r1)  at (1.8,0)  {IF/ID};
+  \node[blk, minimum width=22mm, minimum height=14mm] (id)  at (3.6,0)  {\textbf{ID}\\Decoder, Imm\\RegFile, Hazard};
+  \node[reg]                                          (r2)  at (5.5,0)  {ID/EX};
+  \node[blk, minimum width=22mm, minimum height=14mm] (ex)  at (7.4,0)  {\textbf{EX}\\Fwd Mux, ALU\\BRU};
+  \node[reg]                                          (r3)  at (9.3,0)  {EX/MEM};
+  \node[blk, minimum width=22mm, minimum height=14mm] (mem) at (11.2,0) {\textbf{MEM}\\lsu\_st\\Bus / DMEM};
+  \node[reg]                                          (r4)  at (13.1,0) {MEM/WB};
+  \node[blk, minimum width=20mm, minimum height=14mm] (wb)  at (14.9,0) {\textbf{WB}\\lsu\_ld, WB Mux\\o\_db\_*};
+
+  \draw[w] (if) -- (r1); \draw[w] (r1) -- (id);
+  \draw[w] (id) -- (r2); \draw[w] (r2) -- (ex);
+  \draw[w] (ex) -- (r3); \draw[w] (r3) -- (mem);
+  \draw[w] (mem) -- (r4); \draw[w] (r4) -- (wb);
+
+  % Forwarding paths
+  \draw[ctl] (9.3,1.5) -| (6.8,0.7);
+  \node[lab, above] at (8.1,1.55) {EX/MEM $\rightarrow$ EX (\code{mem\_result})};
+  \draw[ctl] (14.9,2.0) -- (14.9,2.3) -| (7.1,0.7);
+  \draw[ctl] (10.5,2.3) -| (3.6,0.7);
+  \node[lab, above] at (11.0,2.35) {MEM/WB $\rightarrow$ EX \& WB $\rightarrow$ ID (\code{wb\_data})};
+
+  % Stall & Flush
+  \draw[ctl] (3.6,-0.7) -- (3.6,-1.4) -| (0,-0.7);
+  \draw[ctl] (1.8,-1.4) -- (1.8,-1.4);
+  \node[lab, below] at (1.8,-1.45) {\code{stall}: hold PC, IMEM/Pred (\code{rden=0}), IF/ID; bubble $\rightarrow$ ID/EX};
+  \draw[ctl] (7.4,-0.7) -- (7.4,-2.1) -| (0,-0.7);
+  \node[lab, below] at (3.7,-2.15) {\code{flush} (EX mispredict): redirect PC, bubble $\rightarrow$ IF/ID \& ID/EX};
+\end{tikzpicture}}
+\vspace{2pt}\centering\footnotesize\textbf{Figure 3:} Five-stage pipelined RV32I processor (\code{pipelined\_core.sv}).
+\end{center}
+
+All restricted SystemVerilog operators (\code{+}, \code{-}, \code{<}, \code{>},
+\code{<=}, \code{>=}, shifts, \code{*}, \code{/}, \code{\%}, \code{function},
+\code{task}) are avoided across \code{00\_src/}: addition/subtraction uses our
+32-bit Kogge--Stone prefix \code{adder.sv} (including \code{PC + 4} and the
+64-bit timer incrementer), comparisons use the leading-difference
+\code{comparator.sv}, and shifts use the bit-reversal barrel \code{shifter.sv}.
+
+\textbf{Synchronous memories and bus adaptation:}
+\begin{itemize}\itemsep1pt
+\item \textbf{Fetch (\code{imem.sv}, \code{predictor.sv}):} \code{pc} resets to
+\code{0x7FFF\_FFFC} with \code{if\_vld = 0} so \code{next\_pc = 0x8000\_0000} is
+presented before the first active clock edge. On the first edge after reset,
+\code{pc} becomes \code{0x8000\_0000} (\code{if\_vld = 1}) while IMEM and the
+predictor synchronously output the first instruction and its prediction.
+\item \textbf{Split LSU \& Synchronous Bus (\code{lsu.sv}, \code{mcu\_bus.sv},
+\code{dmem.sv}, \code{*\_dev.sv}):} In MEM, \code{lsu\_st} aligns store data and
+forms byte masks, asserting \code{o\_dmem\_wren} only for valid stores
+(\code{ex\_vld \& ex\_mem\_wren}) and \code{o\_dmem\_rden} only for valid loads.
+Every device registers its read output under \code{if (i\_rden)} (holding the
+last read data when \code{i\_rden = 0}), and \code{mcu\_bus} registers the
+7-bit one-hot device select \code{sel\_q} under \code{if (i\_core\_rden)} so
+unmapped/reserved/testbench reads steer zero in WB. Low address bits
+\code{mem\_addr[1:0]} and \code{funct3} travel into MEM/WB, where \code{lsu\_ld}
+aligns and sign-/zero-extends the returned word. \code{tb\_device.sv} remains
+purely combinational.
+\end{itemize}
+
+\subsection{4.2. Stalls, Forwarding, and Synchronous Flushes}
+
+\begin{itemize}\itemsep1pt
+\item \textbf{Stall implementation:} The decoder asserts \code{o\_rs1\_used} and
+\code{o\_rs2\_used} only for instructions that actually read \code{rs1} or
+\code{rs2}, and suppresses \code{o\_rd\_wren} whenever \code{rd == x0} or the
+encoding is illegal.
+  \begin{itemize}\itemsep0pt
+  \item In \textbf{Config 1} (\code{FWD\_EN = 0}), \code{stall} is asserted if a
+  used non-zero source register in ID matches \code{ex\_rd}, \code{mem\_rd}, or
+  \code{wb\_rd} of a valid register-writing stage (producing 3-, 2-, or 1-cycle
+  stalls as in Table~6 of the specification).
+  \item In \textbf{Configs 2--5} (\code{FWD\_EN = 1}), \code{stall} is asserted
+  \emph{only} on a load-use match against EX (\code{ex\_vld \& ex\_mem\_rden \&
+  ex\_rd\_wren \& (ex\_rd == id\_rsX)}), stalling for 1 cycle until load data
+  reaches WB.
+  \end{itemize}
+During a stall (without a simultaneous flush), \code{next\_pc = pc},
+\code{o\_imem\_rden = 0} (freezing IMEM and predictor outputs), \code{IF/ID}
+holds its state, and \code{id\_issue = 0} injects a synchronous bubble into
+\code{ID/EX}.
+\item \textbf{Forwarding implementation (\code{FWD\_EN = 1}):} Source register
+indices \code{ex\_rs1} and \code{ex\_rs2} are carried into \code{ID/EX}. In EX,
+priority multiplexers select \code{mem\_result} from \code{EX/MEM} first (which
+holds \code{ex\_pc4} for \code{jal}/\code{jalr}, or \code{alu\_data} otherwise),
+then \code{wb\_data} from \code{MEM/WB} (covering ALU results and 1-cycle-stalled
+loads), and finally \code{ex\_rsX\_data}. Both ALU operands, BRU branch
+comparators, and MEM store data (\code{fwd\_rs2}) use the forwarded values. In
+ID, a \code{WB -> ID} bypass mux forwards \code{wb\_data} directly when WB
+writes the same non-zero register being read in ID.
+\item \textbf{Flush \& Next-PC Priority:} Flushes are strictly synchronous
+(never driving asynchronous \code{i\_rstn}). When \code{flush = ex\_vld \&
+b\_mispredict} asserts in EX, \code{next\_pc} selects \code{b\_redirect\_pc} at
+highest priority (\code{flush > stall > prediction > PC + 4}), forces
+\code{o\_imem\_rden = 1} to fetch the redirect target immediately, and clears
+\code{id\_vld <= 0} and \code{ex\_vld <= 0} on the next rising clock edge,
+turning the two wrong-path instructions in IF and ID into bubbles. Retirement
+debug signals (\code{o\_db\_valid}, \code{o\_db\_branch}, \code{o\_db\_mispred})
+are carried through \code{EX/MEM} and \code{MEM/WB} and driven solely in WB.
+\end{itemize}
+
+% =====================================================================
+\section{5. FPGA Implementation (DE10-Standard)}
+
+\subsection{5.1. Wrapper, Block Memories, and Timing Constraints}
+
+The Quartus project in \code{04\_fpga/quartus/} (\code{simple\_riscv.qpf})
+targets the DE10-Standard board (\code{Cyclone V 5CSXFC6D6F31C6}) using
+\textbf{Configuration 5} (\code{CONFIG=5}: Stall \& Forwarding + G-share):
+\begin{itemize}\itemsep1pt
+\item \textbf{Board wrapper (\code{simple\_riscv.sv}):} \code{CLOCK\_50}
+(50~MHz, 20.000~ns period constrained in \code{simple\_riscv.sdc}) drives
+\code{i\_clk} directly—unlike Milestone~3's single-cycle core which required a
+20~MHz PLL, pipelining breaks the combinational IMEM--ALU--DMEM--WB chain at
+five register boundaries. \code{KEY[0]} feeds an asynchronous-assert,
+synchronous-deassert 2-FF reset synchronizer; \code{SW[9:0]}, \code{KEY[3:0]},
+and \code{GPIO[31:0]} pass through 2-FF input synchronizers; 32 tri-state
+buffers drive \code{GPIO[31:0]}; and all simulation-only ports
+(\code{o\_event\_*}, \code{o\_print\_*}, \code{o\_halt}, \code{o\_db\_*}) are
+left unconnected.
+\item \textbf{On-chip M10K block memories:} Under \code{ALTERA\_PROJECT=1},
+\code{imem.sv} implements a $16\,384 \times 32$-bit synchronous-read ROM
+(64~KiB $= 524\,288$ bits) preloaded via \code{\$readmemh} (selected by
+\code{FPGA\_APP=1} for \code{factorial\_fibonacci\_4b.hex} or \code{FPGA\_APP=2}
+for \code{int\_sqrt\_4b.hex}), and \code{dmem.sv} implements four $4\,096 \times
+8$-bit single-port synchronous RAM banks (16~KiB $= 131\,072$ bits), together
+with the synchronous BTB ($64 \times 55$-bit) and PHT ($256 \times 2$-bit)
+tables in \code{predictor.sv}. All Milestone~3 applications (\emph{Large
+factorial}, \emph{Large Fibonacci}, and \emph{Square root}) run unmodified on
+the pipelined MCU.
+\end{itemize}
+
+\subsection{5.2. Quartus Timing, Resource Usage, and IPS Summary}
+
+After running \emph{Compile Design} and \emph{Timing Analyzer} in Quartus Prime
+on \code{04\_fpga/quartus/simple\_riscv.qpf} (before removing \code{db/} and
+\code{incremental\_db/} for submission), record the exact Fitter and Timing
+Analyzer figures in Table~5:
+
+\textbf{Table 5:} DE10-Standard FPGA synthesis, timing, and performance summary (\code{CONFIG = 5}).
+
+\begin{tabular}{@{}p{0.46\linewidth}p{0.49\linewidth}@{}}
+\toprule
+\textbf{Metric} & \textbf{DE10-Standard Result (\code{5CSXFC6D6F31C6}, \code{CONFIG=5})} \\
+\midrule
+Configuration deployed & Configuration 5 (Stall \& Forwarding + G-share) \\
+Operating clock frequency ($f_{\text{clk}}$) & 50.00 MHz (\code{CLOCK\_50}, period $= 20.000\text{ ns}$) \\
+Worst setup slack / Worst hold slack & \todo{Fill from Timing Analyzer Slow 85C / Fast 0C slack (ns), $> 0$} \\
+Maximum clock frequency ($f_{\max}$) & \todo{Fill Slow 1100mV 85C $f_{\max}$ (MHz) from Quartus Timing Report} \\
+Instructions per second ($\text{IPS} = \text{IPC}_{\text{MCU}} \times f_{\max}$) & $0.9682 \times f_{\max}$ MIPS (at 50 MHz operating clock: \textbf{48.41 MIPS}) \\
+Logic usage (ALMs used / total) & \todo{Fill \code{<used> / 41,910 (<pct>\%)} from Fitter Summary} \\
+Total registers & \todo{Fill total dedicated logic registers from Fitter Summary} \\
+Total block memory bits (used / total) & \todo{Fill \code{659,392 / 5,662,720 (12\%)} (64 KiB IMEM + 16 KiB DMEM + BTB/PHT)} \\
+\bottomrule
+\end{tabular}
+
+\end{document}
