@@ -7,6 +7,7 @@
    <irq preferredWidth="34" />
   </columns>
  </systemtable>
- <library expandedCategories="Project,Library" />
- <window width="1100" height="800" x="582" y="137" />
+ <library
+   expandedCategories="Library/Processors and Peripherals/Hard Processor Systems,Library,Library/Processors and Peripherals,Project,Library/Processors and Peripherals/Hard Processor Components" />
+ <window width="1480" height="958" x="120" y="69" />
 </preferences>
