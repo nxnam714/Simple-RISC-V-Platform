@@ -23,9 +23,9 @@ module imem #(
 
   initial begin
     if (`FPGA_APP == 2)
-      $readmemh("../../02_test/c_program/int_sqrt/build/int_sqrt_4b.hex", mem);
+      $readmemh("../../../02_test/c_program/int_sqrt/build/int_sqrt_4b.hex", mem);
     else
-      $readmemh("../../02_test/c_program/factorial_fibonacci/build/factorial_fibonacci_4b.hex", mem);
+      $readmemh("../../../02_test/c_program/factorial_fibonacci/build/factorial_fibonacci_4b.hex", mem);
   end
 
   always_ff @(posedge i_clk) begin

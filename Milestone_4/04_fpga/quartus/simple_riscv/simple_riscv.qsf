@@ -410,13 +410,12 @@ set_location_assignment PIN_W21 -to IRDA_TXD
 
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/timer_dev.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/tb_device.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/singlecycle.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/shifter.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/sdram_controller.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/hps_mcu_mailbox.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/regfile.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/reg32_bm.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/milestone3.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/predictor.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/pipelined_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/milestone4.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/mcu_bus.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/lsu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/led_dev.sv
@@ -426,8 +425,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/imem.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/hex_dev.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/gpio_dev.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/dmem.sv
-set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/controller.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/decoder.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/comparator.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/bru.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/brc.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/alu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../../../00_src/adder.sv

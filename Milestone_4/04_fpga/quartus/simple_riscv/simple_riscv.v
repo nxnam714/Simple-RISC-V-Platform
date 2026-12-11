@@ -154,7 +154,19 @@ assign ADC_SCLK = 1'b0;
 assign FPGA_I2C_SCLK = 1'b1;
 assign IRDA_TXD = 1'b1;
 
-milestone3 u_mcu (
+assign DRAM_ADDR = 13'b0;
+assign DRAM_BA = 2'b0;
+assign DRAM_CAS_N = 1'b1;
+assign DRAM_CKE = 1'b0;
+assign DRAM_CLK = 1'b0;
+assign DRAM_CS_N = 1'b1;
+assign DRAM_DQ = 16'bz;
+assign DRAM_LDQM = 1'b1;
+assign DRAM_RAS_N = 1'b1;
+assign DRAM_UDQM = 1'b1;
+assign DRAM_WE_N = 1'b1;
+
+milestone4 u_mcu (
 	.i_clk         (clk_20mhz),
 	.i_rstn        (KEY[0] & pll_locked),
 	.i_sw          ({8'b0, SW}),
@@ -173,32 +185,14 @@ milestone3 u_mcu (
 	.i_gpio_in     (gpio_in),
 	.o_gpio_out    (),
 	.o_gpio_dir    (),
-	.i_hps_clk         (clk_20mhz),
-	.i_hps_reset_n     (KEY[0] & pll_locked),
-	.i_hps_address     (5'b0),
-	.i_hps_read        (1'b0),
-	.i_hps_write       (1'b0),
-	.i_hps_writedata   (32'b0),
-	.i_hps_byteenable  (4'b0),
-	.o_hps_readdata    (),
-	.o_hps_waitrequest (),
-	.o_dram_addr   (DRAM_ADDR),
-	.o_dram_ba     (DRAM_BA),
-	.o_dram_ldqm   (DRAM_LDQM),
-	.o_dram_udqm   (DRAM_UDQM),
-	.o_dram_ras_n  (DRAM_RAS_N),
-	.o_dram_cas_n  (DRAM_CAS_N),
-	.o_dram_cke    (DRAM_CKE),
-	.o_dram_clk    (DRAM_CLK),
-	.o_dram_we_n   (DRAM_WE_N),
-	.o_dram_cs_n   (DRAM_CS_N),
-	.io_dram_dq    (DRAM_DQ),
 	.o_event_valid (),
 	.o_event_data  (),
 	.o_print_valid (),
 	.o_print_char  (),
 	.o_halt        (),
-	.o_db_valid    ()
+	.o_db_valid    (),
+	.o_db_branch   (),
+	.o_db_mispred  ()
   );
 
 endmodule
