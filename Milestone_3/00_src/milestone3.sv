@@ -151,7 +151,7 @@ module milestone3 (
   // ---------------------------------------------------------------------------
   // Devices
   // ---------------------------------------------------------------------------
-`ifdef ALTERA_PROJECT
+`ifdef USE_SDRAM
   sdram_controller u_sdram (
     .i_clk        (i_clk         ),
     .i_rstn       (i_rstn        ),
@@ -175,7 +175,6 @@ module milestone3 (
     .io_dram_dq   (io_dram_dq    )
   );
 `else
-  assign core_stall   = 1'b0;
   assign o_dram_addr  = 13'd0;
   assign o_dram_ba    = 2'd0;
   assign o_dram_ldqm  = 1'b1;
@@ -186,6 +185,22 @@ module milestone3 (
   assign o_dram_clk   = 1'b0;
   assign o_dram_we_n  = 1'b1;
   assign o_dram_cs_n  = 1'b1;
+  assign io_dram_dq   = 16'bz;
+
+`ifdef ALTERA_PROJECT
+  // Synchronous M10K DMEM read takes 1 clock cycle; stall the single-cycle
+  // core for 1 cycle on each DMEM load so o_rdata is valid before writeback.
+  logic dmem_read_valid;
+  always_ff @(posedge i_clk or negedge i_rstn) begin
+    if (!i_rstn) dmem_read_valid <= 1'b0;
+    else         dmem_read_valid <= dmem_rden & ~dmem_read_valid;
+  end
+  assign core_stall = dmem_rden & ~dmem_read_valid;
+`else
+  assign core_stall = 1'b0;
+  logic unused_ok;
+  assign unused_ok = &{1'b0, dmem_rden};
+`endif
 
   dmem #(
     .START_ADDR (`DMEM_START_ADDR),
@@ -198,9 +213,6 @@ module milestone3 (
     .i_wren  (dmem_wren     ),
     .o_rdata (dmem_rdata    )
   );
-
-  logic unused_ok;
-  assign unused_ok = &{1'b0, dmem_rden, io_dram_dq};
 `endif
 
   led_dev u_led (
