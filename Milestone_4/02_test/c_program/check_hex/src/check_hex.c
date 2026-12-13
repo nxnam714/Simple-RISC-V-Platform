@@ -33,8 +33,6 @@ static void segment_row(uint32_t digit) {
     }
     HEX(digit) = 0u;
     expect_digit(digit, 0u, &errors);
-    ++checks_total;
-    if (errors != 0u) ++checks_failed;
     ee_printf(errors != 0u ? "@F " : "@P ");
     ee_printf("Each bit of HEX%u drives its own segment pin\n", (unsigned)digit);
 }
@@ -88,5 +86,5 @@ int main(void) {
     TIMER_CTRL = 0u;
     clear_digits();
     expect("Digits change at each timer interval", errors + late, 0u);
-    io_finish("Seven-segment displays");
+    app_finish();
 }

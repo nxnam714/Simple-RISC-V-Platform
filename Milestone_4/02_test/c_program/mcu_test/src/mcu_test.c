@@ -2,16 +2,14 @@
 #include "mcu_expected.h"
 
 
-#define PART_TOTAL 8u
 #define SIEVE_N    50000u
 #define BIG_GROUPS 12u
 
 static uint32_t case_count;
 static uint32_t group_failed;
-static uint32_t groups_failed;
 static uint32_t cycles;
 static uint32_t mark;
-static uint32_t part_cycles[8];
+static uint32_t part_cycles[9];
 static uint8_t sieve_bits[(SIEVE_N + 7u) / 8u];
 
 static void lap_start(void) { mark = TIMER_COUNT_LO; }
@@ -45,7 +43,6 @@ static void part_begin(uint32_t id, const char *name) {
 static void part_end(uint32_t id) {
     part_cycles[id] = cycles;
     SIM_EVENT = (group_failed ? EVENT_FAIL : 0u) | EVENT_WORD(EVENT_GROUP, id);
-    if (group_failed) ++groups_failed;
 }
 
 
@@ -727,10 +724,115 @@ static void part_sine(void) {
 
 
 
+static void insertion_sort(int32_t *values, uint32_t count) {
+    for (uint32_t i = 1u; i < count; ++i) {
+        int32_t value = values[i];
+        uint32_t j = i;
+        while ((j > 0u) && (values[j - 1u] > value)) {
+            values[j] = values[j - 1u];
+            --j;
+        }
+        values[j] = value;
+    }
+}
+
+
+
+
+static int32_t search_recursive(const int32_t *values, uint32_t low, uint32_t high, int32_t key) {
+    uint32_t middle;
+    if (low >= high) return -1;
+    middle = low + ((high - low) >> 1);
+    if (values[middle] == key) return (int32_t)middle;
+    if (values[middle] < key) return search_recursive(values, middle + 1u, high, key);
+    return search_recursive(values, low, middle, key);
+}
+
+
+static int32_t search_iterative(const int32_t *values, uint32_t low, uint32_t high, int32_t key) {
+    while (low < high) {
+        uint32_t middle = low + ((high - low) >> 1);
+        if (values[middle] == key) return (int32_t)middle;
+        if (values[middle] < key) low = middle + 1u;
+        else high = middle;
+    }
+    return -1;
+}
+
+
+
+
+static void part_sort(void) {
+    static const int32_t value_in[24] = {-377, 12, 401, -210, 179, -432, -43, 346, -265, 124, -487, -98, 291, -320, 69, 458, -153, 236, -375, 14, 403, -208, 181, -430};
+    static const int32_t key_in[6] = {-43, -488, 458, -319, -487, 459};
+    static int32_t (*const searchers[2])(const int32_t *, uint32_t, uint32_t, int32_t) = {search_recursive, search_iterative};
+    int32_t values[24];
+    int32_t keys[6];
+    int32_t index[6];
+    uint32_t checksum = 0u;
+    uint32_t passed = 1u;
+
+    part_begin(8u, "Sorting and binary search");
+    for (uint32_t i = 0u; i < 24u; ++i) {
+        values[i] = read_switches_signed(value_in[i]);
+    }
+    for (uint32_t i = 0u; i < 6u; ++i) {
+        keys[i] = read_switches_signed(key_in[i]);
+    }
+    lap_start();
+    insertion_sort(values, 24u);
+    for (uint32_t i = 0u; i < 24u; ++i) {
+        checksum = multiply_u32(checksum, 31u) + (uint32_t)values[i];
+    }
+    for (uint32_t i = 0u; i < 6u; ++i) {
+        index[i] = searchers[i & 1u](values, 0u, 24u, keys[i]);
+    }
+    lap_stop();
+    for (uint32_t i = 0u; i < 24u; ++i) {
+        passed &= (values[i] == expect_sorted[i]);
+    }
+    ee_printf("Input    : values = ");
+
+    print_list(value_in, 24u);
+    ee_printf("\n           keys   = ");
+
+    print_list(keys, 6u);
+    ee_printf("\nResult   : sorted = ");
+
+    print_list(values, 24u);
+    ee_printf("\n           index  = ");
+
+    print_list(index, 6u);
+    ee_printf("\n           checksum = 0x%08x\n", checksum);
+
+    ee_printf("Expected : " TEXT_SORT "\n");
+
+    ee_printf("Read     : SW = values, keys (one entry per read)\n");
+
+    ee_printf("Write    : LEDR = %d, %d, 0x%08x (one entry per write)\n           HEX7-HEX0 = ", values[0], values[23], checksum);
+
+    print_list(index, 6u);
+    ee_printf(" (one entry per write)\n");
+
+    show_on_led((uint32_t)values[0]);
+    show_on_led((uint32_t)values[23]);
+    show_on_led(checksum);
+    for (uint32_t i = 0u; i < 6u; ++i) {
+        show_on_hex((uint32_t)index[i]);
+        passed &= (index[i] == expect_index[i]);
+    }
+    check(passed);
+    check(checksum == EXPECT_SORT_SUM);
+    row("Sorted list and found indices match");
+    part_end(8u);
+}
+
+
+
 int main(void) {
     ee_printf("\n\nHCMUT - Computer Architecture Laboratory - DOELAB\n\n");
 
-    ee_printf("Milestone 3 system test\n");
+    ee_printf("Milestone 4 system test\n");
 
     part_primes();
     part_regression();
@@ -739,19 +841,18 @@ int main(void) {
     part_matrix();
     part_linear();
     part_sine();
-    SIM_EVENT = EVENT_WORD(EVENT_GROUP_BEGIN, 8u);
+    part_sort();
+    SIM_EVENT = EVENT_WORD(EVENT_GROUP_BEGIN, 9u);
     group_failed = 0u;
-    section(8u, "Timer");
-    for (uint32_t id = 1u; id < 8u; ++id) {
+    section(9u, "Timer");
+    for (uint32_t id = 1u; id < 9u; ++id) {
         ee_printf("Part %u: %u cycles\n", id, part_cycles[id]);
 
         check((part_cycles[id] != 0u) && (part_cycles[id] < 50000000u));
     }
     row("Every part reads above 0 and below 50000000 cycles");
-    SIM_EVENT = (group_failed ? EVENT_FAIL : 0u) | EVENT_WORD(EVENT_GROUP, 8u);
-    if (group_failed) ++groups_failed;
+    SIM_EVENT = (group_failed ? EVENT_FAIL : 0u) | EVENT_WORD(EVENT_GROUP, 9u);
     SIM_EVENT = EVENT_WORD(EVENT_SUMMARY, case_count);
-    ee_printf("\nParts passed: %u/%u\n\n", PART_TOTAL - groups_failed, PART_TOTAL);
 
     app_finish();
 }

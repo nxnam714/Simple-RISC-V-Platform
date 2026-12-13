@@ -4,13 +4,13 @@ TOP              ?= tb_milestone4
 WAVE             ?= SHM
 WAVE_START_TIME  ?= 0
 WAVE_STOP_TIME   ?= TIMEOUT
-MAX_CYCLES       ?= $(if $(filter ISA_TEST,$(TEST)),50000000,15000000)
+TEST             ?= ISA_TEST
+MAX_CYCLES       ?= $(if $(filter ISA_TEST,$(TEST)),120000000,$(if $(filter MCU_TEST,$(TEST)),50000000,10000000))
 FILELIST         ?= ./flist
-CONFIG           ?= 5
 IMEM_ADDR_WIDTH  ?= $(if $(filter ISA_TEST,$(TEST)),26,16)
 DMEM_ADDR_WIDTH  ?= 14
-GROUP_COUNT      := $(if $(filter ISA_TEST,$(TEST)),86,$(if $(filter MCU_TEST,$(TEST)),8,12))
-SCORE_ARG        := $(if $(filter ISA_TEST MCU_TEST,$(TEST)),+define+SCORE_POINTS=1)
+GROUP_COUNT      := $(if $(filter ISA_TEST,$(TEST)),100,$(if $(filter MCU_TEST,$(TEST)),9,12))
+SCORE_ARG        := $(if $(filter ISA_TEST MCU_TEST,$(TEST)),+define+SCORE_POINTS=1.0)
 
 
 RTL_DIR          ?= ../00_src
@@ -22,10 +22,8 @@ override TEST_DIR  := $(abspath $(TEST_DIR))
 XRUN             ?= xrun
 SIMVISION        ?= simvision
 
-TEST              ?= ISA_TEST
 IMEM_FORMAT       ?= 1B
 ISA_TEST          := $(TEST_DIR)/isa_test/build/isa_test
-HAZARD_TEST       := $(TEST_DIR)/isa_test/hazard_test/build/hazard_test
 CHECK_REG         := $(TEST_DIR)/c_program/check_reg/build/check_reg
 MCU_TEST          := $(TEST_DIR)/c_program/mcu_test/build/mcu_test
 CHECK_TIMER       := $(TEST_DIR)/c_program/check_timer/build/check_timer
@@ -49,8 +47,8 @@ XRUN_ARGS          = -access +rwc -f $(FILELIST) -top $(TOP) \
                      +define+MAX_CYCLES=$(MAX_CYCLES) \
                      +define+IMEM_ADDR_WIDTH=$(IMEM_ADDR_WIDTH) \
                      +define+DMEM_ADDR_WIDTH=$(DMEM_ADDR_WIDTH) \
-                     +define+CONFIG=$(CONFIG) \
                      +define+GROUP_COUNT=$(GROUP_COUNT) \
+                     $(if $(filter ISA_TEST,$(TEST)),+define+QUIET_CYCLES=12000000) \
                      +define+PROGRAMFILE=\"$(PROGRAMFILE)\" \
                      $(WAVE_ARG) $(IMEM_FORMAT_ARG) $(SCORE_ARG)
 
@@ -103,6 +101,18 @@ check_test:
 		echo "[ERROR] Program file is missing: $(PROGRAMFILE)"; \
 		exit 1; \
 	fi
+	@if [ ! -f "$(FILELIST)" ]; then \
+		echo "[ERROR] $(FILELIST) is missing. Run 'make filelist' first."; \
+		exit 1; \
+	fi
+	@if [ "$(FILELIST)" = "./flist" ]; then \
+		for file in $(BENCH_DIR)/*.sv; do \
+			grep -qxF "$$file" "$(FILELIST)" || { echo "[ERROR] $(FILELIST) is out of date: $$file is not listed. Run 'make filelist'."; exit 1; }; \
+		done; \
+	fi
+	@for file in $$(grep '^/' "$(FILELIST)"); do \
+		[ -f "$$file" ] || { echo "[ERROR] $(FILELIST) is out of date: $$file does not exist. Run 'make filelist'."; exit 1; }; \
+	done
 	@if [ "$(WAVE)" = "SHM" ]; then \
 		case "$(WAVE_START_TIME)" in ''|*[!0-9]*) \
 			echo "[ERROR] WAVE_START_TIME must be a non-negative integer in ns"; exit 1;; \
@@ -123,7 +133,6 @@ list_test:
 	@printf '  %-18s %s\n' 'TEST value' 'Description'
 	@printf '  %-18s %s\n' '------------------' '----------------------------------------------'
 	@printf '  %-18s %s\n' 'ISA_TEST'         'Tests the RV32I instructions'
-	@printf '  %-18s %s\n' 'HAZARD_TEST'      'Extra: pipeline hazards, load-use, wrong-path execution, device read-back'
 	@printf '  %-18s %s\n' 'MCU_TEST'         'C program: tests the processor, bus and all devices working together'
 	@printf '  %-18s %s\n' 'CHECK_REG'        'C program: tests address decoding and each device register'
 	@printf '  %-18s %s\n' 'CHECK_SW_LED'     'C program: tests switches and LEDs'
@@ -174,12 +183,11 @@ help:
 		'' \
 		'Options (override with NAME=value):' \
 		'  TEST=ISA_TEST         Select a program shown by make list_test.' \
-		'  CONFIG=5              Processor configuration 1..5 (Table 17).' \
 		'  IMEM_FORMAT=1B        Select byte-packed (1B) or word-packed (4B) program files.' \
 		'  WAVE=SHM|NONE         Enable SHM recording or disable waveform generation.' \
 		'  WAVE_START_TIME=0     Begin waveform recording at this simulation time in ns.' \
 		'  WAVE_STOP_TIME=TIMEOUT Stop recording at this time in ns; defaults to timeout.' \
-		'  MAX_CYCLES=5000000    Stop after this many cycles; self-check uses 50000000 by default.' \
+		'  MAX_CYCLES=10000000   Stop after this many cycles; ISA_TEST uses 120000000, MCU_TEST 50000000.' \
 		'  TOP=tb_milestone4     Select the simulation top module.' \
 		'  FILELIST=./flist      Select the simulator file list.' \
 		'  XRUN=xrun             Xcelium executable name or full path.' \
@@ -191,5 +199,4 @@ help:
 		'Useful examples:' \
 		'  make sim TEST=ISA_TEST WAVE=NONE' \
 		'  make sim TEST=ISA_TEST WAVE=NONE IMEM_FORMAT=4B' \
-		'  make sim TEST=MCU_TEST WAVE=NONE CONFIG=3' \
 		'  make sim TEST=ISA_TEST WAVE_START_TIME=1000000 WAVE_STOP_TIME=1100000'

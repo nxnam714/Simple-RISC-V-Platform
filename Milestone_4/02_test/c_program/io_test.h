@@ -6,12 +6,8 @@
 #include "check_row.h"
 
 
-static uint32_t checks_failed;
-static uint32_t checks_total;
-
 static void report(uint32_t passed, const char *name, uint32_t observed, uint32_t expected) {
-    ++checks_total;
-    if (!passed) { ++checks_failed; row_failed = 1u; }
+    if (!passed) row_failed = 1u;
     row(name);
     if (!passed) ee_printf("        observed = 0x%08x, expected = 0x%08x\n", observed, expected);
 }
@@ -40,11 +36,6 @@ static void set_gpio(uint32_t value) {
 static uint32_t wait_for(uint32_t address, uint32_t expected, uint32_t attempts) {
     for (uint32_t attempt = 0u; attempt < attempts; ++attempt) if (REG32(address) == expected) return 1u;
     return 0u;
-}
-
-__attribute__((noreturn)) static void io_finish(const char *program) {
-    ee_printf("\n%s: %u/%u checks passed\n", program, checks_total - checks_failed, checks_total);
-    app_finish();
 }
 
 #endif

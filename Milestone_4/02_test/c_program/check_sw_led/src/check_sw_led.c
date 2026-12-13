@@ -76,5 +76,5 @@ int main(void) {
     LEDR = 0u;
     LEDG = 0u;
     LEDB = 0u;
-    io_finish("Switches and LEDs");
+    app_finish();
 }

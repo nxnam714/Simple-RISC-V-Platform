@@ -123,5 +123,5 @@ int main(void) {
     }
     finish_row("Each pin changes between input and output");
     set_pins(0u, 0u, 0u);
-    io_finish("GPIO");
+    app_finish();
 }

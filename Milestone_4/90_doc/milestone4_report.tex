@@ -11,444 +11,727 @@
 \usepackage{hyperref}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,calc,positioning,fit}
+
 \definecolor{hcmutblue}{HTML}{123A91}
 \definecolor{mutedorange}{HTML}{AE6B0C}
 \definecolor{answergray}{HTML}{6B6B6B}
-\hypersetup{hidelinks,pdfauthor={Group 09},pdftitle={Milestone 4 Report: Pipelined RISC-V Processor}}
+\definecolor{boxborder}{HTML}{7F7F7F}
+
+\hypersetup{hidelinks,pdfauthor={Group 09},pdftitle={Milestone 4 Report: Pipelined Processor}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{3pt}
 \setlength{\emergencystretch}{3em}
 \setcounter{secnumdepth}{-1}
-\renewcommand{\arraystretch}{1.15}
+\renewcommand{\arraystretch}{1.22}
+
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\bfseries Computer Architecture Laboratory - Milestone 4 Report: Pipelined RISC-V Processor}
+\fancyhead[L]{\bfseries Computer Architecture Laboratory - Milestone 4 Report: Pipelined Processor}
 \renewcommand{\headrulewidth}{0.7pt}
 \fancyfoot[L]{\nouppercase{\leftmark}}
 \fancyfoot[R]{\textcolor{mutedorange}{\thepage}}
 \renewcommand{\footrulewidth}{0.7pt}
+
 \renewcommand{\sectionmark}[1]{\markboth{#1}{}}
-\renewcommand{\section}[1]{\clearpage\refstepcounter{section}\markboth{#1}{}\vspace*{-0.7em}{\LARGE\bfseries\color{hcmutblue}#1}\par\vspace{0.5em}}
-\renewcommand{\subsection}[1]{\markboth{#1}{}\vspace{0.6em}{\Large\bfseries\color{hcmutblue}#1}\par\vspace{0.25em}}
+\newcommand{\firstsection}[1]{\refstepcounter{section}\markboth{#1}{}\vspace*{-0.5em}{\LARGE\bfseries\color{hcmutblue}#1}\par\vspace{0.45em}}
+\renewcommand{\section}[1]{\clearpage\refstepcounter{section}\markboth{#1}{}\vspace*{-0.5em}{\LARGE\bfseries\color{hcmutblue}#1}\par\vspace{0.45em}}
+\renewcommand{\subsection}[1]{\vspace{0.55em}{\Large\bfseries\color{hcmutblue}#1}\par\vspace{0.25em}}
 \renewcommand{\subsubsection}[1]{\vspace{0.4em}{\large\bfseries\color{hcmutblue}#1}\par\vspace{0.2em}}
+
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\todo}[1]{\textcolor{mutedorange}{\textit{[TODO: #1]}}}
+\newcommand{\qtitle}[2]{\vspace{0.45em}{\normalsize\bfseries\textcolor{hcmutblue}{#1}\hspace{0.45em}#2}\par\vspace{0.2em}}
+
 \newcommand{\logoA}{\IfFileExists{Figures/image1.png}{\includegraphics[width=0.85\linewidth]{Figures/image1.png}}%
   {\IfFileExists{Figures/hcmut.png}{\includegraphics[width=0.85\linewidth]{Figures/hcmut.png}}{}}}
 \newcommand{\logoB}{\IfFileExists{Figures/image2.png}{\includegraphics[width=0.72\linewidth]{Figures/image2.png}}{}}
+
+\newcommand{\appshot}[3][0.32\linewidth]{%
+  \begin{minipage}[t]{#1}
+    \centering
+    \includegraphics[width=\linewidth,height=0.175\textheight,keepaspectratio]{#2}\par
+    \vspace{2pt}{\footnotesize #3}
+  \end{minipage}}
+
+\newsavebox{\tplbox}
+\newenvironment{ansbox}
+  {\begin{lrbox}{\tplbox}\begin{minipage}{0.965\linewidth}\vspace{3pt}}
+  {\vspace{3pt}\end{minipage}\end{lrbox}{\centering\fcolorbox{boxborder}{white}{\usebox{\tplbox}}\par}}
+
+\newenvironment{consolebox}
+  {\begin{lrbox}{\tplbox}\begin{minipage}{0.965\linewidth}\vspace{2pt}\footnotesize}
+  {\vspace{2pt}\end{minipage}\end{lrbox}{\centering\fcolorbox{boxborder}{hcmutblue!2}{\usebox{\tplbox}}\par}}
+
 \tikzset{
-  blk/.style={draw=hcmutblue, fill=hcmutblue!7, thick, align=center, inner sep=3pt},
-  reg/.style={draw=mutedorange, fill=mutedorange!14, thick, align=center, inner sep=1.5pt, minimum width=4.5mm, minimum height=28mm, font=\tiny\bfseries},
-  w/.style={-{Latex[length=2mm]}, thick},
-  ctl/.style={-{Latex[length=2mm]}, densely dashed, thick, mutedorange},
-  lab/.style={font=\tiny, inner sep=1pt}
+  blk/.style={draw=hcmutblue, fill=hcmutblue!7, thick, align=center, inner sep=2.5pt, rounded corners=1.5pt},
+  memblk/.style={draw=hcmutblue, fill=mutedorange!10, thick, align=center, inner sep=2.5pt, rounded corners=1.5pt},
+  mux/.style={draw=hcmutblue, fill=white, thick, align=center, inner sep=1.5pt},
+  gate/.style={draw=hcmutblue, fill=white, thick, align=center, inner sep=2pt, rounded corners=2.5pt},
+  regbar/.style={draw=mutedorange, fill=mutedorange!15, thick, align=center, inner sep=1.5pt, font=\scriptsize\bfseries},
+  w/.style={-{Latex[length=1.9mm,width=1.3mm]}, semithick},
+  fwd/.style={-{Latex[length=1.9mm,width=1.3mm]}, thick, hcmutblue},
+  ctl/.style={-{Latex[length=1.9mm,width=1.3mm]}, densely dashed, thick, mutedorange},
+  upd/.style={-{Latex[length=1.9mm,width=1.3mm]}, thick, teal!75!black},
+  jn/.style={circle, fill=black, inner sep=0pt, minimum size=2.8pt},
+  lab/.style={font=\tiny, inner sep=1pt},
+  sig/.style={font=\tiny\ttfamily, inner sep=1pt}
 }
-\newsavebox{\consolebox}
-\newenvironment{console}
-  {\begin{lrbox}{\consolebox}\begin{minipage}{0.92\linewidth}\footnotesize}
-  {\end{minipage}\end{lrbox}{\centering\fcolorbox{hcmutblue}{hcmutblue!3}{\usebox{\consolebox}}\par}}
 
 \begin{document}
+
 % =====================================================================
+% TITLE PAGE
+% =====================================================================
+\pagenumbering{roman}
 \begin{titlepage}
 \thispagestyle{empty}
 \noindent\begin{minipage}[c]{0.13\textwidth}\logoA\end{minipage}%
 \begin{minipage}[c]{0.84\textwidth}\bfseries Vietnam National University Ho Chi Minh city\\Ho Chi Minh city University of Technology\end{minipage}
-\vspace{1mm}\hrule height 0.7pt
+\vspace{1.5mm}\hrule height 0.9pt
 \vfill
 \begin{center}
-{\LARGE\bfseries COMPUTER ARCHITECTURE LABORATORY\par}\vspace{3mm}
-{\large Milestone 4 Report: Pipelined RISC-V Processor\par}
+{\huge\bfseries Computer Architecture Laboratory\par}\vspace{4mm}
+{\Large Milestone 4 Report: Pipelined Processor\par}
 \end{center}
-\vspace{1.2cm}
-\begin{center}\begin{tabular}{@{}>{\bfseries}p{0.22\textwidth}p{0.52\textwidth}@{}}
-Status: & Report, Version 1.0\\
-Group: & 09\\
+\vspace{1.4cm}
+\begin{center}\begin{tabular}{@{}>{\bfseries}p{0.20\textwidth}p{0.46\textwidth}@{}}
+Status: & Report, Version 1.0\\[3pt]
+Group: & 09\\[3pt]
 Members: & Ho Ngoc Cuong - 2570082\\
-& Nguyen Xuan Nam - 2570462\\
-Instructors: & Khai Pham, Vy Luong\\
-Date: & 2026-Dec-07\\
+         & Nguyen Xuan Nam - 2570462\\[6pt]
+Instructors: & Khai Pham, Vy Luong\\[3pt]
+Date: & 2026-Dec-13\\
 \end{tabular}\end{center}
 \vfill
-\hrule height 0.7pt\vspace{2mm}
+\hrule height 0.9pt\vspace{2mm}
 \noindent\begin{minipage}[c]{0.10\textwidth}\logoB\end{minipage}%
 \begin{minipage}[c]{0.86\textwidth}\bfseries D.O.E Lab\\Department of Electronics\end{minipage}
 \end{titlepage}
 
 % =====================================================================
-\section{1. Work Distribution}
+% 1. WORK DISTRIBUTION
+% =====================================================================
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\firstsection{1. Work Distribution}
 
-Both members collaborated across all aspects of Milestone 4, including the
-5-stage pipelined datapath, synchronous memory and bus adaptation, hazard
-detection and forwarding logic, static/bimodal/G-share branch predictors,
-verification across all five configurations, DE10-Standard FPGA integration,
-and report writing.
-
-\textbf{Table 1:} Contribution of each member.
-
-\begin{tabular}{@{}p{0.22\linewidth}p{0.14\linewidth}p{0.44\linewidth}p{0.13\linewidth}@{}}
-\toprule
+\begin{center}
+{\small\textbf{Table 1:} Contribution of each member (total 100\%).}\par\vspace{3pt}
+\begin{tabular}{|p{0.20\linewidth}|p{0.12\linewidth}|p{0.44\linewidth}|>{\centering\arraybackslash}p{0.13\linewidth}|}
+\hline
 \textbf{Member} & \textbf{Student ID} & \textbf{Tasks} & \textbf{Contribution (\%)} \\
-\midrule
-Ho Ngoc Cuong & 2570082 & 5-stage pipelined RV32I core, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding units, static/bimodal/G-share branch predictors, 5-configuration simulation analysis, DE10-Standard FPGA build and report & 100\% \\
-\addlinespace
-Nguyen Xuan Nam & 2570462 & 5-stage pipelined RV32I core, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding units, static/bimodal/G-share branch predictors, 5-configuration simulation analysis, DE10-Standard FPGA build and report & 100\% \\
-\bottomrule
+\hline
+Ho Ngoc Cuong & 2570082 & 5-stage pipelined RV32I processor, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding hazard units, branch predictors (static, bimodal, G-share), 5-configuration simulation, DE10-Standard FPGA build and report & 50\% \\
+\hline
+Nguyen Xuan Nam & 2570462 & 5-stage pipelined RV32I processor, synchronous IMEM/DMEM/bus/devices, stall/flush/forwarding hazard units, branch predictors (static, bimodal, G-share), 5-configuration simulation, DE10-Standard FPGA build and report & 50\% \\
+\hline
 \end{tabular}
-
-% =====================================================================
-\section{2. Simulation Results \& IPC Analysis}
-
-All five processor configurations required by Table~17 of the specification are
-implemented in a single parameterized design (\code{milestone4.sv}) selected by
-the preprocessor macro \code{+define+CONFIG=<1..5>} (defaulting to
-\code{CONFIG=5}). Every graded test (\code{ISA\_TEST}, \code{MCU\_TEST}) and
-practice device test (\code{CHECK\_REG}, \code{CHECK\_SW\_LED},
-\code{CHECK\_HEX}, \code{CHECK\_GPIO}, \code{HAZARD\_TEST}) passes across all
-five configurations.
-
-\subsection{2.1. Graded Test Summaries (Best Configuration: Configuration 5)}
-
-\begin{center}
-\begin{minipage}{0.48\linewidth}
-\begin{console}
-\begin{verbatim}
-================================================
-SIMULATION SUMMARY (ISA_TEST, CONFIG = 5)
-================================================
-Check groups passed  = 86/86
-Cases passed         = 404988/404988
-Pin checks passed    = 0/0
-Total cycles         = 6402610
-Total instructions   = 5497866
-IPC                  = 0.8587
-Total branches/jumps = 878368
-Mispredictions       = 452308
-Prediction accuracy  = 48.51 %
-SCORE                = 1.00 / 1.00
-RESULT = PASS
-================================================
-\end{verbatim}
-\end{console}
-\vspace{2pt}\centering\footnotesize\textbf{Figure 1:} \code{ISA\_TEST} summary (\code{CONFIG=5}).
-\end{minipage}\hfill
-\begin{minipage}{0.48\linewidth}
-\begin{console}
-\begin{verbatim}
-================================================
-SIMULATION SUMMARY (MCU_TEST, CONFIG = 5)
-================================================
-Check groups passed  = 8/8
-Cases passed         = 153/153
-Pin checks passed    = 118/118
-Total cycles         = 2175898
-Total instructions   = 2106670
-IPC                  = 0.9682
-Total branches/jumps = 377473
-Mispredictions       = 31059
-Prediction accuracy  = 91.77 %
-SCORE                = 1.00 / 1.00
-RESULT = PASS
-================================================
-\end{verbatim}
-\end{console}
-\vspace{2pt}\centering\footnotesize\textbf{Figure 2:} \code{MCU\_TEST} summary (\code{CONFIG=5}).
-\end{minipage}
 \end{center}
 
-\subsection{2.2. Performance Comparison Across All 5 Configurations}
-
-\textbf{Table 2:} Simulation results of \code{ISA\_TEST} and \code{MCU\_TEST} across Configurations 1--5.
-
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}c l l r r r r r@{}}
-\toprule
-\textbf{Cfg} & \textbf{Data Hazards} & \textbf{Branch Predictor} & \textbf{ISA Cycles} & \textbf{ISA IPC} & \textbf{MCU Cycles} & \textbf{MCU IPC} & \textbf{MCU CPI} \\
-\midrule
-1 & Stall only         & None (\code{PC + 4})  & 15\,697\,543 & 0.3502 & 5\,782\,988 & 0.3644 & 2.7444 \\
-2 & Stall \& Forwarding & None (\code{PC + 4})  &  6\,402\,610 & 0.8587 & 2\,798\,934 & 0.7527 & 1.3285 \\
-3 & Stall \& Forwarding & Static, predict taken &  6\,402\,610 & 0.8587 & 2\,201\,330 & 0.9570 & 1.0449 \\
-4 & Stall \& Forwarding & Bimodal (2-bit BHT)   &  6\,402\,610 & 0.8587 & 2\,177\,922 & 0.9673 & 1.0338 \\
-5 & Stall \& Forwarding & G-share (PHT + GHR)   &  6\,402\,610 & 0.8587 & 2\,175\,898 & 0.9682 & 1.0329 \\
-\bottomrule
-\end{tabular}}
-
-\textbf{Explanation of IPC differences between consecutive configurations:}
-\begin{itemize}\itemsep1pt
-\item \textbf{Config 1 $\rightarrow$ Config 2 (Adding Forwarding):} This step
-yields the single largest speedup on both benchmarks: \code{ISA\_TEST} IPC jumps
-by \textbf{+145.2\%} ($0.3502 \rightarrow 0.8587$, saving 9.29M stall cycles)
-and \code{MCU\_TEST} IPC more than doubles by \textbf{+106.6\%}
-($0.3644 \rightarrow 0.7527$, saving 2.98M cycles). Without forwarding, every
-RAW dependency against an instruction in EX, MEM, or WB stalls ID for 3, 2, or
-1 cycles respectively. Forwarding (\code{EX/MEM -> EX}, \code{MEM/WB -> EX},
-and \code{WB -> ID}) eliminates all ALU-use stalls completely and reduces
-distance-0 load-use hazards from 3 stall cycles down to 1 stall cycle.
-\item \textbf{Config 2 $\rightarrow$ Config 3 (Adding Static Predict-Taken BTB):}
-On \code{ISA\_TEST}, IPC remains $0.8587$ because \code{ISA\_TEST} is an
-unrolled straight-line self-check where each branch/jump PC executes only once
-(always missing in the BTB on first encounter). On \code{MCU\_TEST}, which is
-dominated by C loops (prime sieve, big-number arithmetic, matrix multiplication,
-sorting, searching, sine series), recording resolved branches and \code{jal}
-targets in the 64-entry BTB removes 298\,752 mispredictions ($\times 2$ flush
-cycles each $\approx 597.5\text{k}$ cycles saved), raising IPC by
-\textbf{+27.1\%} ($0.7527 \rightarrow 0.9570$).
-\item \textbf{Config 3 $\rightarrow$ Config 4 (Static $\rightarrow$ Bimodal 2-bit BHT):}
-A static predict-taken BTB mispredicts every time a previously seen conditional
-branch is \emph{not taken} (e.g., \code{if}-guards inside loops that usually
-fall through, or repeated loop exits). Adding the 256-entry 2-bit saturating
-BHT initialized to weakly not-taken (\code{01}) lets each branch learn its
-dominant direction and absorb single anomalous outcomes (such as a loop exit
-from state \code{11} $\rightarrow$ \code{10}) without flipping its prediction.
-Mispredictions on \code{MCU\_TEST} drop by another 11\,694 ($43\,761 \rightarrow
-32\,067$), raising IPC to $0.9673$.
-\item \textbf{Config 4 $\rightarrow$ Config 5 (Bimodal $\rightarrow$ G-share):}
-XOR-ing an 8-bit global history register (GHR) of committed conditional branch
-outcomes with \code{PC[9:2]} allows the 256-entry PHT to distinguish correlated
-branches and short alternating outcomes across nested loops and data-dependent
-conditionals (such as sorting/searching in \code{MCU\_TEST} and alternating
-loops in \code{HAZARD\_TEST}, where accuracy rises from $72.20\%$ in Bimodal to
-$80.50\%$ in G-share). On \code{MCU\_TEST}, mispredictions drop by a further
-1\,008 ($32\,067 \rightarrow 31\,059$), achieving the highest IPC of
-\textbf{0.9682}. (Note: \code{MCU\_TEST} retires $\sim 540$ fewer dynamic
-instructions in faster configurations because Group~8 formats and prints the
-decimal cycle counts of earlier groups over \code{tb\_device}, requiring fewer
-decimal-conversion iterations when cycle counts are smaller.)
-\end{itemize}
-
 % =====================================================================
-\section{3. Branch Prediction Design \& Accuracy}
-
-\subsection{3.1. Predictor Schemes, Organization, and Memory Sizes}
-
-All predictors live in \code{predictor.sv} and are addressed synchronously with
-\code{next\_pc} (gated by \code{o\_imem\_rden = flush | \~{}stall}), so the
-prediction for an instruction arrives in the exact same IF cycle as the
-instruction word from \code{imem.sv}. Indirect jumps (\code{jalr}) follow the
-recommended approach: they are neither predicted nor recorded in the BTB, so
-fetch continues at \code{PC + 4} and redirects to \code{\{alu\_data[31:1], 1'b0\}}
-in EX (1 misprediction of 2 cycles per \code{jalr}, eliminating any need for a
-full 32-bit target comparator in EX).
-
-\textbf{Table 3:} Branch predictor structures and hardware storage per configuration.
-
-\begin{tabular}{@{}c l p{0.62\linewidth}@{}}
-\toprule
-\textbf{Cfg} & \textbf{Scheme} & \textbf{Organization and Storage Size (\code{BTB\_N = 6}, \code{BHT\_M = 8})} \\
-\midrule
-1, 2 & None (implicit NT) & No BTB or BHT ($0\text{ bits}$). Fetch always selects \code{PC + 4}; every taken branch, \code{jal}, and \code{jalr} incurs a 2-cycle flush in EX. \\
-\addlinespace
-3 & Static (BTB, taken) & \textbf{BTB:} $2^{6} = 64$ entries indexed by \code{PC[7:2]}. Each entry holds \code{\{jal\_flag (1b), tag PC[31:8] (24b), target[31:2] (30b)\}} $= 55\text{ bits}$ in synchronous RAM ($3\,520\text{ bits}$) plus a 64-bit asynchronously reset \code{btb\_valid} vector ($3\,584\text{ bits}$ total). Any valid tag match on word-aligned \code{PC} predicts taken. \\
-\addlinespace
-4 & Bimodal (BTB + BHT) & \textbf{BTB:} 64 entries ($3\,584\text{ bits}$). \textbf{BHT:} $2^{8} = 256$ entries of 2-bit saturating counters ($512\text{ bits}$, initialized to \code{01} weakly not-taken), indexed by \code{PC[9:2]}. Predicts taken on BTB hit when \code{q\_jal | cnt\_q[1]}. Total $= 4\,096\text{ bits}$. \\
-\addlinespace
-5 & G-share (BTB + PHT) & \textbf{BTB:} 64 entries ($3\,584\text{ bits}$). \textbf{GHR:} 8-bit shift register recording resolved conditional branch outcomes (\code{ghr\_next = \{ghr[6:0], taken\}}). \textbf{PHT:} $2^{8} = 256 \times 2\text{-bit}$ counters ($512\text{ bits}$, initialized to \code{01}), indexed by \code{next\_pc[9:2] \^{} ghr\_next}. Total $= 4\,104\text{ bits}$. \\
-\bottomrule
-\end{tabular}
-
-\subsection{3.2. Mispredictions and Accuracy on \code{MCU\_TEST}}
-
-\textbf{Table 4:} Branch prediction statistics on \code{MCU\_TEST} (branch penalty $= 2$ cycles per misprediction).
-
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}c l r r r r@{}}
-\toprule
-\textbf{Cfg} & \textbf{Predictor} & \textbf{Retired Branches/Jumps} & \textbf{Mispredictions} & \textbf{Flush Penalty Cycles} & \textbf{Prediction Accuracy} \\
-\midrule
-1 & None (\code{PC + 4})  & 377\,722 & 342\,633 & 685\,266 &  9.29\% \\
-2 & None (\code{PC + 4})  & 377\,537 & 342\,513 & 685\,026 &  9.28\% \\
-3 & Static, predict taken & 377\,481 &  43\,761 &  87\,522 & 88.41\% \\
-4 & Bimodal (2-bit BHT)   & 377\,473 &  32\,067 &  64\,134 & 91.50\% \\
-5 & G-share (8-bit GHR)   & 377\,473 &  31\,059 &  62\,118 & 91.77\% \\
-\bottomrule
-\end{tabular}}
-
-\textbf{Analysis of accuracy progression on \code{MCU\_TEST}:}
-\begin{enumerate}\itemsep1pt
-\item \textbf{No predictor ($9.28\%$):} Roughly $90.7\%$ of all dynamic control
-transfers in \code{MCU\_TEST} are taken backward loop branches or unconditional
-function calls/returns (\code{jal}/\code{jalr}), so predicting \code{PC + 4} is
-only right on fall-through \code{if}-branches and final loop exits.
-\item \textbf{Static BTB ($88.41\%$):} Capturing fixed targets in the 64-entry
-BTB immediately predicts all recurring backward loop branches and \code{jal}
-calls after their first cold miss. The remaining $11.59\%$ mispredictions come
-from cold BTB misses, unpredicted \code{jalr} returns, loop exits, and
-mostly-not-taken forward conditional branches that hit in the BTB.
-\item \textbf{Bimodal ($91.50\%$):} Using $M = 8 > N = 6$ reduces counter
-aliasing while 2-bit hysteresis stops mostly-not-taken forward branches from
-being forced taken and prevents a single loop-exit not-taken outcome from
-causing a second misprediction when the loop re-enters.
-\item \textbf{G-share ($91.77\%$):} Forwarding the same-cycle EX update into
-\code{ghr\_next} before hashing \code{next\_pc[9:2] \^{} ghr\_next} lets
-correlated branches in sorting, searching, and multi-precision arithmetic
-separate their history states, cutting another $1\,008$ mispredictions. On
-shorter device tests (\code{CHECK\_REG}, \code{CHECK\_GPIO}), Bimodal slightly
-outperforms G-share ($84.21\%$ vs.\ $81.91\%$) because G-share spreads each
-branch across multiple PHT entries that need longer warm-up, matching the
-theoretical trade-off noted in Section~5.5 of the specification.
-\end{enumerate}
-
+% 2. RESULTS
 % =====================================================================
-\section{4. Pipelined Architecture \& Hazard Resolution}
+\vspace{0.4em}
+{\LARGE\bfseries\color{hcmutblue}2. Results}\par\vspace{0.25em}
+\markboth{2. Results}{}
 
-\subsection{4.1. Five-Stage Pipeline and Synchronous Bus/Memory Design}
+\subsection{2.1. Graded Tests}
+Summaries of our best configuration (\textbf{Configuration 5: G-share}, \code{CONFIG=5}):
 
 \begin{center}
+{\small\textbf{Figure 1:} \code{ISA\_TEST} simulation summary.}\par\vspace{2pt}
+\begin{consolebox}
+\begin{verbatim}
+============================================================
+SIMULATION SUMMARY
+============================================================
+Check groups passed  = 100/100
+Cases passed         = 405764/405764
+Total cycles         = 6437161
+Total instructions   = 5529529
+IPC                  = 0.8590
+Total branches/jumps = 882968
+Mispredictions       = 453652
+Prediction accuracy  = 48.62 %
+SCORE                = 1.00 / 1.00
+RESULT = PASS
+============================================================
+\end{verbatim}
+\end{consolebox}
+\end{center}
+
+\vspace{2pt}
+\begin{center}
+{\small\textbf{Figure 2:} \code{MCU\_TEST} simulation summary.}\par\vspace{2pt}
+\begin{consolebox}
+\begin{verbatim}
+============================================================
+SIMULATION SUMMARY
+============================================================
+Check groups passed  = 9/9
+Cases passed         = 186/186
+Total cycles         = 2242883
+Total instructions   = 2163386
+IPC                  = 0.9646
+Total branches/jumps = 392414
+Mispredictions       = 35541
+Prediction accuracy  = 90.94 %
+SCORE                = 1.00 / 1.00
+RESULT = PASS
+============================================================
+\end{verbatim}
+\end{consolebox}
+\end{center}
+
+% =====================================================================
+% 2.2. CONFIGURATIONS
+% =====================================================================
+\clearpage
+\markboth{2. Results}{}
+\subsection{2.2. Configurations}
+
+All five configurations are implemented in a single parameterized design (\code{milestone4.sv}) selected via \code{+define+CONFIG=<1..5>} (defaulting to \code{CONFIG=5}). In addition to \code{ISA\_TEST} and \code{MCU\_TEST}, all practice device suites (\code{CHECK\_REG} 12/12, \code{CHECK\_SW\_LED} 8/8, \code{CHECK\_TIMER} 23/23, \code{CHECK\_HEX} 13/13, and \code{CHECK\_GPIO} 11/11) pass.
+
+\begin{center}
+{\small\textbf{Table 2:} Results of every configuration.}\par\vspace{3pt}
+\begin{tabular}{|p{0.19\linewidth}|>{\centering\arraybackslash}p{0.12\linewidth}|>{\centering\arraybackslash}p{0.12\linewidth}|>{\centering\arraybackslash}p{0.11\linewidth}|>{\centering\arraybackslash}p{0.14\linewidth}|>{\centering\arraybackslash}p{0.14\linewidth}|}
+\hline
+\textbf{Configuration} & \textbf{ISA\_TEST} & \textbf{MCU\_TEST} & \textbf{IPC} & \textbf{Mispredictions} & \textbf{Accuracy (\%)} \\
+\hline
+1. Stall only    & 100/100 & 9/9 & 0.3667 & 352\,090 & 10.34 \\
+\hline
+2. Forwarding    & 100/100 & 9/9 & 0.7523 & 351\,982 & 10.32 \\
+\hline
+3. Static, taken & 100/100 & 9/9 & 0.9514 &  51\,090 & 86.98 \\
+\hline
+4. Bimodal       & 100/100 & 9/9 & 0.9639 &  36\,286 & 90.75 \\
+\hline
+5. G-share       & 100/100 & 9/9 & 0.9646 &  35\,541 & 90.94 \\
+\hline
+\end{tabular}
+\end{center}
+
+\qtitle{Q2.1}{Explain the change between consecutive configurations.}
+\begin{ansbox}
+\begin{itemize}\itemsep4pt
+\item \textbf{1 to 2 (Stall only $\rightarrow$ Forwarding):} Adding forwarding paths (\code{EX/MEM $\rightarrow$ EX}, \code{MEM/WB $\rightarrow$ EX}, and \code{WB $\rightarrow$ ID}) eliminates all 1- to 3-cycle RAW stalls on ALU/jump results and reduces distance-0 load-use stalls from 3 cycles to 1 cycle, more than doubling \code{MCU\_TEST} IPC from \textbf{0.3667 to 0.7523} ($5.90\text{M} \rightarrow 2.88\text{M}$ cycles; \code{ISA\_TEST} IPC likewise jumps from $0.3504$ to $0.8585$). Because both configurations still fetch sequentially at \code{PC + 4}, mispredictions stay nearly unchanged ($352\,090 \rightarrow 351\,982$, differing slightly only because Part~9 formats smaller decimal cycle counts).
+
+\item \textbf{2 to 3 (Forwarding $\rightarrow$ Static, predict taken):} Adding the 64-entry BTB records resolved branch and \code{jal} targets and predicts taken on every BTB hit, accurately capturing recurring backward loop branches and direct function calls after their initial cold miss. Mispredictions on \code{MCU\_TEST} drop by $300\,892$ ($351\,982 \rightarrow 51\,090$, accuracy $10.32\% \rightarrow 86.98\%$), saving $\sim 601.8\text{k}$ flush penalty cycles and raising IPC by $+26.5\%$ to \textbf{0.9514}.
+
+\item \textbf{3 to 4 (Static, taken $\rightarrow$ Bimodal):} Pairing the BTB with a 256-entry 2-bit saturating counter BHT (initialized to weakly not-taken \code{01}) stops mostly-not-taken forward \code{if}-branches inside loops from being forced taken on a BTB hit, while 2-bit hysteresis absorbs single loop-exit outcomes (\code{11 $\rightarrow$ 10}) without mispredicting when the loop re-enters. Mispredictions drop by another $14\,804$ ($51\,090 \rightarrow 36\,286$, accuracy $90.75\%$), lifting IPC to \textbf{0.9639}.
+
+\item \textbf{4 to 5 (Bimodal $\rightarrow$ G-share):} XOR-ing an 8-bit global history register (\code{ghr\_next}) of resolved conditional branches with \code{next\_pc[9:2]} lets the 256-entry PHT separate correlated and alternating branch patterns across nested loops in sorting, binary search, and big-number arithmetic. Mispredictions decrease by a further $745$ ($36\,286 \rightarrow 35\,541$, accuracy \textbf{90.94\%}), achieving the highest IPC of \textbf{0.9646}.
+\end{itemize}
+\end{ansbox}
+
+% =====================================================================
+% 3. DESIGN
+% =====================================================================
+\section{3. Design}
+
+\subsection{3.1. Pipelined Processor}
+
+\begin{center}
+{\small\textbf{Figure 3:} Implemented pipelined processor.}\par\vspace{3pt}
+\begin{ansbox}
+\centering
 \resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[font=\scriptsize]
-  \node[blk, minimum width=20mm, minimum height=14mm] (if)  at (0,0)    {\textbf{IF}\\PC, +4\\IMEM, Pred};
-  \node[reg]                                          (r1)  at (1.8,0)  {IF/ID};
-  \node[blk, minimum width=22mm, minimum height=14mm] (id)  at (3.6,0)  {\textbf{ID}\\Decoder, Imm\\RegFile, Hazard};
-  \node[reg]                                          (r2)  at (5.5,0)  {ID/EX};
-  \node[blk, minimum width=22mm, minimum height=14mm] (ex)  at (7.4,0)  {\textbf{EX}\\Fwd Mux, ALU\\BRU};
-  \node[reg]                                          (r3)  at (9.3,0)  {EX/MEM};
-  \node[blk, minimum width=22mm, minimum height=14mm] (mem) at (11.2,0) {\textbf{MEM}\\lsu\_st\\Bus / DMEM};
-  \node[reg]                                          (r4)  at (13.1,0) {MEM/WB};
-  \node[blk, minimum width=20mm, minimum height=14mm] (wb)  at (14.9,0) {\textbf{WB}\\lsu\_ld, WB Mux\\o\_db\_*};
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Stage headers
+  \node[font=\small\bfseries, text=hcmutblue] at (1.35, 5.75) {IF Stage};
+  \node[font=\small\bfseries, text=hcmutblue] at (5.45, 5.75) {ID Stage};
+  \node[font=\small\bfseries, text=hcmutblue] at (9.95, 5.75) {EX Stage};
+  \node[font=\small\bfseries, text=hcmutblue] at (14.05, 5.75) {MEM Stage};
+  \node[font=\small\bfseries, text=hcmutblue] at (17.70, 5.75) {WB Stage};
 
-  \draw[w] (if) -- (r1); \draw[w] (r1) -- (id);
-  \draw[w] (id) -- (r2); \draw[w] (r2) -- (ex);
-  \draw[w] (ex) -- (r3); \draw[w] (r3) -- (mem);
-  \draw[w] (mem) -- (r4); \draw[w] (r4) -- (wb);
+  % Pipeline registers (span y = -0.80 to y = 4.55, clear of top/bottom buses)
+  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (ifid)  at (3.45, 1.88) {\rotatebox{90}{IF/ID (\code{id\_*})}};
+  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (idex)  at (7.45, 1.88) {\rotatebox{90}{ID/EX (\code{ex\_*})}};
+  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (exmem) at (12.35, 1.88) {\rotatebox{90}{EX/MEM (\code{mem\_*})}};
+  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (memwb) at (15.75, 1.88) {\rotatebox{90}{MEM/WB (\code{wb\_*})}};
 
-  % Forwarding paths
-  \draw[ctl] (9.3,1.5) -| (6.8,0.7);
-  \node[lab, above] at (8.1,1.55) {EX/MEM $\rightarrow$ EX (\code{mem\_result})};
-  \draw[ctl] (14.9,2.0) -- (14.9,2.3) -| (7.1,0.7);
-  \draw[ctl] (10.5,2.3) -| (3.6,0.7);
-  \node[lab, above] at (11.0,2.35) {MEM/WB $\rightarrow$ EX \& WB $\rightarrow$ ID (\code{wb\_data})};
+  % ---------------- IF STAGE ----------------
+  \node[mux, minimum width=0.62cm, minimum height=1.55cm, font=\tiny] (pcmux) at (-0.62, 2.25) {PC\\Mux};
+  \node[blk, minimum width=0.82cm, minimum height=0.95cm, font=\scriptsize\bfseries] (pcreg) at (0.95, 2.25) {PC\\\tiny\code{if\_vld}};
+  \node[blk, minimum width=1.10cm, minimum height=0.75cm, font=\scriptsize] (pcadd) at (2.25, 3.70) {\code{u\_pc4}\\(+4)};
+  \node[memblk, minimum width=1.68cm, minimum height=1.15cm, font=\scriptsize] (imem) at (2.25, 2.15) {\textbf{IMEM}\\{\tiny sync read}\\{\tiny\code{o\_imem\_rden}}};
+  \node[memblk, minimum width=1.68cm, minimum height=1.25cm, font=\scriptsize] (pred) at (2.25, 0.45) {\textbf{Predictor}\\{\tiny\code{u\_pred}}\\{\tiny BTB+PHT+GHR}};
 
-  % Stall & Flush
-  \draw[ctl] (3.6,-0.7) -- (3.6,-1.4) -| (0,-0.7);
-  \draw[ctl] (1.8,-1.4) -- (1.8,-1.4);
-  \node[lab, below] at (1.8,-1.45) {\code{stall}: hold PC, IMEM/Pred (\code{rden=0}), IF/ID; bubble $\rightarrow$ ID/EX};
-  \draw[ctl] (7.4,-0.7) -- (7.4,-2.1) -| (0,-0.7);
-  \node[lab, below] at (3.7,-2.15) {\code{flush} (EX mispredict): redirect PC, bubble $\rightarrow$ IF/ID \& ID/EX};
+  \draw[w] (pcmux.east) -- node[sig, above]{next\_pc} (pcreg.west);
+  \draw[w] (0.20, 2.25) |- (imem.west);
+  \draw[w] (0.20, 2.25) |- (pred.west);
+  \fill (0.20, 2.25) circle (1.3pt);
+
+  \draw[w] (pcreg.north) |- (pcadd.west);
+  \draw[w] (pcreg.east) -- ++(0.14,0) |- (3.20, 3.12);
+  \node[sig, above] at (2.75, 3.12) {pc};
+  \draw[w] (pcadd.east) -- (3.20, 3.70);
+  \node[sig, above] at (3.00, 3.73) {pc4};
+  \draw[w] (pcadd.north) -- ++(0,0.35) -| ($(pcmux.west)+(-0.22,0.45)$) -- ($(pcmux.west)+(0,0.45)$);
+
+  \draw[w] (imem.east) -- (3.20, 2.15);
+  \draw[w] (pred.east) -- (3.20, 0.45);
+  \draw[w] ($(pred.south)+(-0.30,0)$) -- ++(0,-0.32) -| ($(pcmux.west)+(-0.36,-0.15)$) -- ($(pcmux.west)+(0,-0.15)$);
+  \node[sig, below] at (0.85, -0.50) {p\_taken, p\_target};
+
+  % ---------------- ID STAGE ----------------
+  \node[blk, minimum width=1.65cm, minimum height=1.00cm, font=\scriptsize] (dec) at (5.15, 3.65) {\textbf{Decoder}\\{\tiny\code{u\_dec}}};
+  \node[blk, minimum width=1.75cm, minimum height=1.45cm, font=\scriptsize] (rf)  at (5.05, 2.05) {\textbf{RegFile}\\{\tiny\code{u\_rf (32x32)}}};
+  \node[mux, minimum width=0.55cm, minimum height=1.25cm, font=\tiny] (idbyp) at (6.50, 2.05) {WB\\Byp};
+  \node[blk, minimum width=1.55cm, minimum height=0.80cm, font=\scriptsize] (imm) at (5.15, 0.65) {\textbf{ImmGen}\\{\tiny\code{u\_imm}}};
+  \node[blk, draw=mutedorange, fill=mutedorange!10, minimum width=2.25cm, minimum height=0.80cm, font=\scriptsize] (hzu) at (5.45, -0.45) {\textbf{Hazard Unit}\\{\tiny\code{stall}, \code{id\_issue}}};
+
+  \draw[w] (3.70, 2.15) -- ++(0.24,0) |- (dec.west);
+  \draw[w] (3.94, 2.15) -- (rf.west);
+  \draw[w] (3.94, 2.15) |- (imm.west);
+  \draw[w] (3.94, 2.15) |- (hzu.west);
+  \fill (3.94, 2.15) circle (1.3pt);
+  \node[sig, above] at (3.96, 2.20) {id\_instr};
+
+  \draw[w] (3.70, 3.12) -- (4.10, 3.12) |- (7.20, 4.35);
+  \node[sig, above] at (5.65, 4.36) {id\_pc, id\_pc4};
+  \draw[w] (dec.east) -- node[sig, above]{d\_*} (7.20, 3.65);
+  \draw[w] ($(rf.east)+(0,0.28)$) -- ($(idbyp.west)+(0,0.28)$);
+  \draw[w] ($(rf.east)+(0,-0.28)$) -- ($(idbyp.west)+(0,-0.28)$);
+  \draw[w] ($(idbyp.east)+(0,0.28)$) -- (7.20, 2.33);
+  \draw[w] ($(idbyp.east)+(0,-0.28)$) -- (7.20, 1.77);
+  \draw[w] (imm.east) -- node[sig, above]{id\_imm} (7.20, 0.65);
+  \draw[w] (3.70, 0.15) -- (7.20, 0.15);
+  \node[sig, above] at (6.45, 0.16) {id\_pred\_*};
+
+  % ---------------- EX STAGE ----------------
+  \node[mux, minimum width=0.62cm, minimum height=1.05cm, font=\tiny] (fwda) at (8.30, 2.65) {Fwd\\A};
+  \node[mux, minimum width=0.62cm, minimum height=1.05cm, font=\tiny] (fwdb) at (8.30, 1.35) {Fwd\\B};
+  \node[mux, minimum width=0.50cm, minimum height=0.75cm, font=\tiny] (opamux) at (9.65, 2.85) {A};
+  \node[mux, minimum width=0.50cm, minimum height=0.75cm, font=\tiny] (opbmux) at (9.65, 1.55) {B};
+  \node[blk, minimum width=1.32cm, minimum height=1.45cm, font=\scriptsize] (alu) at (10.74, 2.25) {\textbf{ALU}\\{\tiny\code{u\_alu}}};
+  \node[mux, minimum width=0.52cm, minimum height=0.80cm, font=\tiny] (exres) at (11.78, 3.30) {rd\\Mux};
+  \node[blk, minimum width=1.95cm, minimum height=1.20cm, font=\scriptsize] (bru) at (10.45, 0.25) {\textbf{BRU} (\code{u\_bru})\\{\tiny branch/jump check}\\{\tiny\code{b\_mispredict}}};
+
+  \draw[w] (7.70, 2.50) -- ($(fwda.west)+(0,-0.15)$);
+  \draw[w] (7.70, 1.50) -- ($(fwdb.west)+(0,0.15)$);
+  \draw[w] (fwda.east) -- (9.00, 2.65) |- ($(opamux.west)+(0,-0.12)$);
+  \draw[w] (9.00, 2.65) |- ($(bru.west)+(0,0.28)$);
+  \fill (9.00, 2.65) circle (1.3pt);
+  \node[sig, above] at (9.01, 3.06) {fwd\_rs1};
+
+  \draw[w] (fwdb.east) -- (9.14, 1.35) |- ($(opbmux.west)+(0,0.12)$);
+  \draw[w] (9.14, 1.35) |- ($(bru.west)+(0,0.02)$);
+  \draw[w] (9.14, 1.35) -- (9.14, 1.02) -- (12.10, 1.02);
+  \fill (9.14, 1.35) circle (1.3pt);
+  \node[sig, above] at (11.65, 1.04) {fwd\_rs2};
+
+  \draw[w] (7.70, 4.15) -- (9.14, 4.15) |- ($(opamux.west)+(0,0.18)$);
+  \draw[w] (9.14, 4.15) -- (11.38, 4.15) |- ($(exres.west)+(0,0.18)$);
+  \node[sig, above] at (10.25, 4.17) {ex\_pc, ex\_pc4};
+
+  \draw[w] (7.70, 0.65) -- (9.24, 0.65) |- ($(opbmux.west)+(0,-0.18)$);
+  \node[sig, below] at (8.45, 0.63) {ex\_imm};
+
+  \draw[w] (opamux.east) -- ($(alu.west)+(0,0.35)$);
+  \draw[w] (opbmux.east) -- ($(alu.west)+(0,-0.35)$);
+  \draw[w] (alu.east) -- (11.42, 2.25) -- (12.10, 2.25);
+  \draw[w] (11.42, 2.25) |- ($(exres.west)+(0,-0.18)$);
+  \draw[w] (11.42, 2.25) |- ($(bru.east)+(0,0.25)$);
+  \fill (11.42, 2.25) circle (1.3pt);
+  \node[sig, above] at (11.76, 2.27) {alu\_data};
+
+  \draw[w] (exres.east) -- (12.10, 3.30);
+  \node[sig, above] at (11.82, 3.74) {ex\_result};
+  \draw[w] (7.70, 0.10) -- ($(bru.west)+(0,-0.15)$);
+
+  % ---------------- MEM STAGE ----------------
+  \node[blk, minimum width=1.70cm, minimum height=0.95cm, font=\scriptsize] (lsust) at (14.05, 1.25) {\textbf{LSU Store}\\{\tiny\code{u\_lsu\_st}}};
+  \node[memblk, minimum width=2.05cm, minimum height=1.55cm, font=\scriptsize] (dmem) at (14.05, 2.80) {\textbf{Bus \& DMEM}\\{\tiny + Sync I/O Devs}\\{\tiny\code{o\_dmem\_rden/wren}}};
+
+  \draw[w] (12.60, 3.85) -- (15.50, 3.85);
+  \node[sig, above] at (14.05, 3.87) {mem\_result, mem\_rd};
+  \draw[w] (12.60, 2.25) -- (12.85, 2.25) |- ($(dmem.west)+(0,0.15)$);
+  \draw[w] (12.85, 2.25) |- ($(lsust.west)+(0,0.18)$);
+  \draw[w] (12.85, 2.25) -- (12.85, 0.55) -- (15.50, 0.55);
+  \fill (12.85, 2.25) circle (1.3pt);
+  \node[sig, above] at (14.35, 0.57) {mem\_addr[1:0], mem\_f3};
+
+  \draw[w] (12.60, 1.02) -- ($(lsust.west)+(0,-0.18)$);
+  \draw[w] (lsust.north) -- node[sig, right]{wdata, bmsk} (dmem.south);
+  \draw[w] (dmem.east) -- node[sig, above]{rdata} (16.25, 2.80) |- (16.40, 2.15);
+
+  % ---------------- WB STAGE ----------------
+  \node[blk, minimum width=1.55cm, minimum height=1.05cm, font=\scriptsize] (lsuld) at (17.20, 1.90) {\textbf{LSU Load}\\{\tiny\code{u\_lsu\_ld}}};
+  \node[mux, minimum width=0.60cm, minimum height=1.10cm, font=\tiny] (wbmux) at (18.55, 3.05) {WB\\Mux};
+  \node[blk, minimum width=1.85cm, minimum height=0.85cm, font=\scriptsize] (dbout) at (17.50, 0.25) {\textbf{Debug Out}\\{\tiny\code{o\_db\_valid/branch}}\\{\tiny\code{o\_db\_mispred}}};
+
+  \draw[w] (16.00, 3.85) -- (17.95, 3.85) |- ($(wbmux.west)+(0,0.25)$);
+  \node[sig, above] at (16.95, 3.87) {wb\_result};
+  \draw[w] (16.00, 0.55) -- (16.20, 0.55) |- ($(lsuld.west)+(0,-0.25)$);
+  \draw[w] (lsuld.east) -- ++(0.14,0) |- ($(wbmux.west)+(0,-0.25)$);
+  \node[sig, right] at (18.00, 2.35) {wb\_ld};
+  \draw[w] (16.00, 0.15) -- (dbout.west);
+
+  % ---------------- FORWARDING PATHS (BLUE) ----------------
+  % EX/MEM -> EX (mem_result)
+  \draw[fwd] (12.85, 3.85) -- (12.85, 4.72) -- (7.90, 4.72) |- ($(fwda.west)+(0,0.28)$);
+  \draw[fwd] (7.90, 2.93) |- ($(fwdb.west)+(0,0.32)$);
+  \fill[hcmutblue] (12.85, 3.85) circle (1.4pt);
+  \fill[hcmutblue] (7.90, 2.93) circle (1.4pt);
+  \node[sig, text=hcmutblue, above] at (10.35, 4.73) {EX/MEM $\rightarrow$ EX: mem\_result};
+
+  % WB -> EX and WB -> ID and RegFile writeback (wb_data)
+  \draw[fwd] (wbmux.east) -- ++(0.25,0) -- (19.10, 5.15) -- (4.65, 5.15) -- (4.65, 2.78);
+  \draw[fwd] (8.04, 5.15) |- ($(fwda.west)+(0,0.06)$);
+  \draw[fwd] (8.04, 2.71) |- ($(fwdb.west)+(0,-0.20)$);
+  \draw[fwd] (6.50, 5.15) -- (idbyp.north);
+  \fill[hcmutblue] (8.04, 5.15) circle (1.4pt);
+  \fill[hcmutblue] (8.04, 2.71) circle (1.4pt);
+  \fill[hcmutblue] (6.50, 5.15) circle (1.4pt);
+  \node[sig, text=hcmutblue, above] at (12.30, 5.16) {WB $\rightarrow$ EX / ID / RegFile: wb\_data (wb\_rd, wb\_rd\_wren)};
+
+  % ---------------- CONTROL / STALL / FLUSH / UPDATE ----------------
+  % Predictor update from BRU to Predictor
+  \draw[upd] ($(bru.south)+(-0.35,0)$) -- ++(0,-0.75) -| (2.55, -0.18);
+  \node[sig, text=teal!75!black, below] at (6.65, -1.12) {b\_upd\_valid, b\_upd\_pc, b\_upd\_btb, b\_upd\_jal, b\_upd\_index, b\_upd\_bht, b\_upd\_cond, b\_taken};
+
+  % Stall from Hazard Unit
+  \draw[ctl] (hzu.south) -- ++(0,-0.75) -| (0.95, 1.77);
+  \draw[ctl] (3.45, -1.60) -- (ifid.south);
+  \draw[ctl] (hzu.east) -| (idex.south);
+  \node[sig, text=mutedorange, below] at (4.20, -1.62) {stall: hold PC, IMEM/Pred (o\_imem\_rden=0), IF/ID; bubble $\rightarrow$ ID/EX};
+
+  % Flush & redirect from BRU
+  \draw[ctl] ($(bru.south)+(0.35,0)$) -- ++(0,-1.72) -| (pcmux.south);
+  \draw[ctl] (3.45, -2.07) -- (ifid.south);
+  \draw[ctl] (7.45, -2.07) -- (idex.south);
+  \node[sig, text=mutedorange, below] at (5.95, -2.09) {flush (ex\_vld \& b\_mispredict): next\_pc = b\_redirect\_pc, clear IF/ID \& ID/EX};
 \end{tikzpicture}}
-\vspace{2pt}\centering\footnotesize\textbf{Figure 3:} Five-stage pipelined RV32I processor (\code{pipelined\_core.sv}).
+\end{ansbox}
 \end{center}
 
-All restricted SystemVerilog operators (\code{+}, \code{-}, \code{<}, \code{>},
-\code{<=}, \code{>=}, shifts, \code{*}, \code{/}, \code{\%}, \code{function},
-\code{task}) are avoided across \code{00\_src/}: addition/subtraction uses our
-32-bit Kogge--Stone prefix \code{adder.sv} (including \code{PC + 4} and the
-64-bit timer incrementer), comparisons use the leading-difference
-\code{comparator.sv}, and shifts use the bit-reversal barrel \code{shifter.sv}.
-
-\textbf{Synchronous memories and bus adaptation:}
-\begin{itemize}\itemsep1pt
-\item \textbf{Fetch (\code{imem.sv}, \code{predictor.sv}):} \code{pc} resets to
-\code{0x7FFF\_FFFC} with \code{if\_vld = 0} so \code{next\_pc = 0x8000\_0000} is
-presented before the first active clock edge. On the first edge after reset,
-\code{pc} becomes \code{0x8000\_0000} (\code{if\_vld = 1}) while IMEM and the
-predictor synchronously output the first instruction and its prediction.
-\item \textbf{Split LSU \& Synchronous Bus (\code{lsu.sv}, \code{mcu\_bus.sv},
-\code{dmem.sv}, \code{*\_dev.sv}):} In MEM, \code{lsu\_st} aligns store data and
-forms byte masks, asserting \code{o\_dmem\_wren} only for valid stores
-(\code{ex\_vld \& ex\_mem\_wren}) and \code{o\_dmem\_rden} only for valid loads.
-Every device registers its read output under \code{if (i\_rden)} (holding the
-last read data when \code{i\_rden = 0}), and \code{mcu\_bus} registers the
-7-bit one-hot device select \code{sel\_q} under \code{if (i\_core\_rden)} so
-unmapped/reserved/testbench reads steer zero in WB. Low address bits
-\code{mem\_addr[1:0]} and \code{funct3} travel into MEM/WB, where \code{lsu\_ld}
-aligns and sign-/zero-extends the returned word. \code{tb\_device.sv} remains
-purely combinational.
-\end{itemize}
-
-\subsection{4.2. Stalls, Forwarding, and Synchronous Flushes}
-
-\begin{itemize}\itemsep1pt
-\item \textbf{Stall implementation:} The decoder asserts \code{o\_rs1\_used} and
-\code{o\_rs2\_used} only for instructions that actually read \code{rs1} or
-\code{rs2}, and suppresses \code{o\_rd\_wren} whenever \code{rd == x0} or the
-encoding is illegal.
-  \begin{itemize}\itemsep0pt
-  \item In \textbf{Config 1} (\code{FWD\_EN = 0}), \code{stall} is asserted if a
-  used non-zero source register in ID matches \code{ex\_rd}, \code{mem\_rd}, or
-  \code{wb\_rd} of a valid register-writing stage (producing 3-, 2-, or 1-cycle
-  stalls as in Table~6 of the specification).
-  \item In \textbf{Configs 2--5} (\code{FWD\_EN = 1}), \code{stall} is asserted
-  \emph{only} on a load-use match against EX (\code{ex\_vld \& ex\_mem\_rden \&
-  ex\_rd\_wren \& (ex\_rd == id\_rsX)}), stalling for 1 cycle until load data
-  reaches WB.
-  \end{itemize}
-During a stall (without a simultaneous flush), \code{next\_pc = pc},
-\code{o\_imem\_rden = 0} (freezing IMEM and predictor outputs), \code{IF/ID}
-holds its state, and \code{id\_issue = 0} injects a synchronous bubble into
-\code{ID/EX}.
-\item \textbf{Forwarding implementation (\code{FWD\_EN = 1}):} Source register
-indices \code{ex\_rs1} and \code{ex\_rs2} are carried into \code{ID/EX}. In EX,
-priority multiplexers select \code{mem\_result} from \code{EX/MEM} first (which
-holds \code{ex\_pc4} for \code{jal}/\code{jalr}, or \code{alu\_data} otherwise),
-then \code{wb\_data} from \code{MEM/WB} (covering ALU results and 1-cycle-stalled
-loads), and finally \code{ex\_rsX\_data}. Both ALU operands, BRU branch
-comparators, and MEM store data (\code{fwd\_rs2}) use the forwarded values. In
-ID, a \code{WB -> ID} bypass mux forwards \code{wb\_data} directly when WB
-writes the same non-zero register being read in ID.
-\item \textbf{Flush \& Next-PC Priority:} Flushes are strictly synchronous
-(never driving asynchronous \code{i\_rstn}). When \code{flush = ex\_vld \&
-b\_mispredict} asserts in EX, \code{next\_pc} selects \code{b\_redirect\_pc} at
-highest priority (\code{flush > stall > prediction > PC + 4}), forces
-\code{o\_imem\_rden = 1} to fetch the redirect target immediately, and clears
-\code{id\_vld <= 0} and \code{ex\_vld <= 0} on the next rising clock edge,
-turning the two wrong-path instructions in IF and ID into bubbles. Retirement
-debug signals (\code{o\_db\_valid}, \code{o\_db\_branch}, \code{o\_db\_mispred})
-are carried through \code{EX/MEM} and \code{MEM/WB} and driven solely in WB.
+\vspace{2pt}
+\begin{itemize}\itemsep2pt
+\item \textbf{Synchronous Fetch (\code{imem.sv}, \code{predictor.sv}):} \code{PC} resets to \code{0x7FFF\_FFFC} with \code{if\_vld = 0} so \code{next\_pc = 0x8000\_0000} is presented before the first active clock edge; IMEM and the predictor share \code{o\_imem\_rden = flush | \~{}stall} and return the instruction word and its branch prediction synchronously in IF.
+\item \textbf{Split LSU \& Synchronous Bus (\code{lsu.sv}, \code{mcu\_bus.sv}, \code{dmem.sv}, \code{*\_dev.sv}):} In MEM, \code{u\_lsu\_st} aligns store data and generates byte masks while \code{mcu\_bus} registers the 7-bit one-hot device select (\code{sel\_q}) under \code{i\_core\_rden}; in WB, \code{u\_lsu\_ld} aligns and sign-/zero-extends \code{i\_dmem\_rdata}. \code{tb\_device.sv} remains combinational, and all restricted arithmetic/shift/comparison operators are built structurally via \code{adder.sv} (32-bit Kogge--Stone), \code{comparator.sv}, and \code{shifter.sv}.
 \end{itemize}
 
 % =====================================================================
-\section{5. FPGA Implementation (DE10-Standard)}
+% 3.2. HAZARD HANDLING
+% =====================================================================
+\clearpage
+\markboth{3. Design}{}
+\subsection{3.2. Hazard Handling}
 
-\subsection{5.1. Wrapper, Block Memories, and Timing Constraints}
+\begin{center}
+{\small\textbf{Figure 4:} Hazard handling logic.}\par\vspace{3pt}
+\begin{ansbox}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Left inputs: ID source info & pipeline destinations
+  \node[blk, minimum width=3.7cm, minimum height=1.55cm, font=\scriptsize, align=left] (idin) at (1.9, 3.25) {%
+    \textbf{ID Instruction Sources}\\
+    \code{use1 = id\_vld \& d\_rs1\_used}\\
+    \code{\ \ \ \ \ \ \ \& (id\_rs1 != 0)}\\
+    \code{use2 = id\_vld \& d\_rs2\_used}\\
+    \code{\ \ \ \ \ \ \ \& (id\_rs2 != 0)}};
 
-The Quartus project in \code{04\_fpga/quartus/} (\code{simple\_riscv.qpf})
-targets the DE10-Standard board (\code{Cyclone V 5CSXFC6D6F31C6}) using
-\textbf{Configuration 5} (\code{CONFIG=5}: Stall \& Forwarding + G-share):
-\begin{itemize}\itemsep1pt
-\item \textbf{Board wrapper (\code{simple\_riscv.sv}):} \code{CLOCK\_50}
-(50~MHz, 20.000~ns period constrained in \code{simple\_riscv.sdc}) drives
-\code{i\_clk} directly—unlike Milestone~3's single-cycle core which required a
-20~MHz PLL, pipelining breaks the combinational IMEM--ALU--DMEM--WB chain at
-five register boundaries. \code{KEY[0]} feeds an asynchronous-assert,
-synchronous-deassert 2-FF reset synchronizer; \code{SW[9:0]}, \code{KEY[3:0]},
-and \code{GPIO[31:0]} pass through 2-FF input synchronizers; 32 tri-state
-buffers drive \code{GPIO[31:0]}; and all simulation-only ports
-(\code{o\_event\_*}, \code{o\_print\_*}, \code{o\_halt}, \code{o\_db\_*}) are
-left unconnected.
-\item \textbf{On-chip M10K block memories:} Under \code{ALTERA\_PROJECT=1},
-\code{imem.sv} implements a $16\,384 \times 32$-bit synchronous-read ROM
-(64~KiB $= 524\,288$ bits) preloaded via \code{\$readmemh} (selected by
-\code{FPGA\_APP=1} for \code{factorial\_fibonacci\_4b.hex} or \code{FPGA\_APP=2}
-for \code{int\_sqrt\_4b.hex}), and \code{dmem.sv} implements four $4\,096 \times
-8$-bit single-port synchronous RAM banks (16~KiB $= 131\,072$ bits), together
-with the synchronous BTB ($64 \times 55$-bit) and PHT ($256 \times 2$-bit)
-tables in \code{predictor.sv}. All Milestone~3 applications (\emph{Large
-factorial}, \emph{Large Fibonacci}, and \emph{Square root}) run unmodified on
-the pipelined MCU.
+  \node[blk, minimum width=3.7cm, minimum height=1.70cm, font=\scriptsize, align=left] (dstin) at (1.9, 1.15) {%
+    \textbf{In-Flight Destinations}\\
+    EX: \code{ex\_vld, ex\_rd\_wren,}\\
+    \code{\ \ \ \ ex\_mem\_rden, ex\_rd}\\
+    MEM: \code{mem\_vld, mem\_rd\_wren, mem\_rd}\\
+    WB: \code{wb\_vld, wb\_rd\_wren, wb\_rd}};
+
+  \node[blk, minimum width=3.7cm, minimum height=1.10cm, font=\scriptsize, align=left] (bruin) at (1.9, -0.75) {%
+    \textbf{EX Branch Resolution (\code{u\_bru})}\\
+    \code{b\_mispredict = o\_is\_ctrl}\\
+    \code{\ \ \ \& (o\_taken \^{} ex\_pred\_taken)}};
+
+  % Center: Stall detector & Flush generator
+  \node[blk, draw=mutedorange, fill=mutedorange!9, minimum width=4.65cm, minimum height=2.05cm, font=\scriptsize, align=left] (stallu) at (7.85, 2.75) {%
+    \textbf{Data-Hazard Stall Detector (ID)}\\
+    \textbf{Cfg 1 (\code{FWD\_EN=0}):} match \code{use1/2}\\
+    against active \code{ex\_rd}, \code{mem\_rd}, or \code{wb\_rd}\\
+    \textbf{Cfg 2--5 (\code{FWD\_EN=1}):} load-use only:\\
+    \code{ld\_ex = ex\_vld \& ex\_mem\_rden \& ex\_rd\_wren}\\
+    \code{stall = (use1 \& ld\_ex \& (ex\_rd==id\_rs1))}\\
+    \code{\ \ \ \ \ \ | (use2 \& ld\_ex \& (ex\_rd==id\_rs2))}};
+
+  \node[blk, draw=mutedorange, fill=mutedorange!9, minimum width=4.65cm, minimum height=1.15cm, font=\scriptsize, align=left] (flushu) at (7.85, -0.75) {%
+    \textbf{Control-Hazard Flush Logic (EX)}\\
+    \code{flush = ex\_vld \& b\_mispredict}\\
+    \code{id\_issue = id\_vld \& d\_valid \& \~{}stall \& \~{}flush}};
+
+  % Forwarding unit
+  \node[blk, minimum width=4.65cm, minimum height=1.40cm, font=\scriptsize, align=left] (fwdu) at (7.85, 0.85) {%
+    \textbf{Forwarding Select (\code{FWD\_EN=1})}\\
+    1st priority (EX): \code{EX/MEM} (\code{mem\_rd == ex\_rsX})\\
+    2nd priority (EX): \code{MEM/WB} (\code{wb\_rd == ex\_rsX})\\
+    ID bypass: \code{WB $\rightarrow$ ID} (\code{wb\_rd == id\_rsX})};
+
+  % Right: Pipeline actions
+  \node[memblk, minimum width=4.4cm, minimum height=1.65cm, font=\scriptsize, align=left] (ifact) at (14.15, 2.95) {%
+    \textbf{Fetch \& IF/ID Control}\\
+    \code{o\_imem\_rden = flush | \~{}stall}\\
+    \code{next\_pc}: \code{flush ? b\_redirect\_pc :}\\
+    \code{\ \ \ \ \ \ \ \ \ stall ? pc : pred/pc4}\\
+    \code{IF/ID}: \code{if (flush) id\_vld <= 0;}\\
+    \code{\ \ \ \ \ \ \ else if (!stall) step}};
+
+  \node[memblk, minimum width=4.4cm, minimum height=1.55cm, font=\scriptsize, align=left] (exact) at (14.15, 0.90) {%
+    \textbf{Operand Multiplexers (ID \& EX)}\\
+    ID: \code{id\_rsX\_data = hit\_wb ?}\\
+    \code{\ \ \ \ wb\_data : rf\_rsX}\\
+    EX: \code{fwd\_rsX = hit\_mem ? mem\_result :}\\
+    \code{\ \ \ \ hit\_wb ? wb\_data : ex\_rsX\_data}};
+
+  \node[memblk, minimum width=4.4cm, minimum height=1.10cm, font=\scriptsize, align=left] (idexact) at (14.15, -0.75) {%
+    \textbf{ID/EX Synchronous Bubble}\\
+    \code{ex\_vld <= id\_issue}\\
+    \code{ex\_rd\_wren/mem\_rden/wren <= 0}\\
+    when \code{id\_issue == 0}};
+
+  % Wires
+  \draw[w] (idin.east) -- ($(stallu.west)+(0,0.50)$);
+  \draw[w] ($(dstin.east)+(0,0.40)$) -| (4.95, 2.35) -- ($(stallu.west)+(0,-0.40)$);
+  \draw[w] ($(dstin.east)+(0,-0.15)$) -- ($(fwdu.west)+(0,0.15)$);
+  \draw[w] ($(idin.east)+(0,-0.45)$) -| (4.55, 0.70) -- ($(fwdu.west)+(0,-0.15)$);
+  \draw[w] (bruin.east) -- (flushu.west);
+
+  \draw[ctl] ($(stallu.east)+(0,0.20)$) -- node[sig, above]{stall} ($(ifact.west)+(0,0)$);
+  \draw[ctl] (10.65, 2.95) |- ($(flushu.east)+(0,0.28)$);
+  \fill[mutedorange] (10.65, 2.95) circle (1.3pt);
+  \draw[fwd] (fwdu.east) -- node[sig, above]{sel} (exact.west);
+  \draw[ctl] ($(flushu.east)+(0,0.02)$) -| (11.15, 2.55) -- ($(ifact.west)+(0,-0.40)$);
+  \node[sig, text=mutedorange, right] at (11.18, 1.88) {flush};
+  \draw[ctl] ($(flushu.east)+(0,-0.25)$) -- node[sig, below]{id\_issue} ($(idexact.west)+(0,-0.25)$);
+\end{tikzpicture}}
+\end{ansbox}
+\end{center}
+
+\qtitle{Q3.1}{How does your processor detect and resolve data and control hazards?}
+\begin{ansbox}
+Referring to \textbf{Figure~4}, the decoder flags genuine non-zero register reads (\code{use1}, \code{use2}) and suppresses \code{d\_rd\_wren} whenever \code{rd == x0}:
+\begin{itemize}\itemsep3pt
+\item \textbf{When it stalls:} In \textbf{Config~1} (\code{FWD\_EN = 0}), \code{stall} asserts whenever \code{id\_rs1} or \code{id\_rs2} matches an active destination in EX, MEM, or WB (stalling 3, 2, or 1 cycles). In \textbf{Configs~2--5} (\code{FWD\_EN = 1}), \code{stall} asserts \emph{only} on a load-use hazard against EX (\code{ex\_vld \& ex\_mem\_rden \& ex\_rd\_wren \& (ex\_rd == id\_rsX)}), stalling 1 cycle until the synchronous load data reaches WB. During a stall (unless overridden by an older EX \code{flush}), \code{PC} and \code{IF/ID} hold, \code{o\_imem\_rden = 0} freezes the IMEM and predictor outputs, and \code{id\_issue = 0} injects a bubble into \code{ID/EX}.
+\item \textbf{What it forwards and from which stage:} In \textbf{Configs~2--5}, EX priority muxes forward \code{mem\_result} from \textbf{EX/MEM} first (carrying \code{ex\_pc4} for \code{jal}/\code{jalr} or \code{alu\_data} for ALU ops), and \code{wb\_data} from \textbf{MEM/WB} second (covering older ALU/jump results and 1-cycle-stalled loads) into \code{fwd\_rs1} and \code{fwd\_rs2} (feeding ALU, BRU, and MEM store data). Simultaneously, a \textbf{WB $\rightarrow$ ID} bypass forwards \code{wb\_data} around the register file when WB writes the register being decoded in ID.
+\item \textbf{When it flushes:} Branch/jump outcomes resolve in \textbf{EX} (\code{u\_bru}). Whenever a valid control instruction's outcome disagrees with its fetch prediction (\code{flush = ex\_vld \& o\_is\_ctrl \& (o\_taken \^{} ex\_pred\_taken)}), \code{next\_pc} immediately redirects to \code{b\_redirect\_pc} (\code{flush} overrides \code{stall}), \code{o\_imem\_rden} is forced to \code{1}, and both \code{IF/ID} (\code{id\_vld <= 0}) and \code{ID/EX} (\code{ex\_vld <= 0}) are synchronously cleared into bubbles (2-cycle penalty).
 \end{itemize}
+\end{ansbox}
 
-\subsection{5.2. Quartus Timing, Resource Usage, and IPS Summary}
+% =====================================================================
+% 3.3. BRANCH PREDICTION
+% =====================================================================
+\clearpage
+\markboth{3. Design}{}
+\subsection{3.3. Branch Prediction}
 
-After running \emph{Compile Design} and \emph{Timing Analyzer} in Quartus Prime
-on \code{04\_fpga/quartus/simple\_riscv.qpf} (before removing \code{db/} and
-\code{incremental\_db/} for submission), record the exact Fitter and Timing
-Analyzer figures in Table~5:
-
-\textbf{Table 5:} DE10-Standard FPGA synthesis, timing, and performance summary (\code{CONFIG = 5}).
-
-\begin{tabular}{@{}p{0.46\linewidth}p{0.49\linewidth}@{}}
-\toprule
-\textbf{Metric} & \textbf{DE10-Standard Result (\code{5CSXFC6D6F31C6}, \code{CONFIG=5})} \\
-\midrule
-Configuration deployed & Configuration 5 (Stall \& Forwarding + G-share) \\
-Operating clock frequency ($f_{\text{clk}}$) & 50.00 MHz (\code{CLOCK\_50}, period $= 20.000\text{ ns}$) \\
-Worst setup slack / Worst hold slack & \todo{Fill from Timing Analyzer Slow 85C / Fast 0C slack (ns), $> 0$} \\
-Maximum clock frequency ($f_{\max}$) & \todo{Fill Slow 1100mV 85C $f_{\max}$ (MHz) from Quartus Timing Report} \\
-Instructions per second ($\text{IPS} = \text{IPC}_{\text{MCU}} \times f_{\max}$) & $0.9682 \times f_{\max}$ MIPS (at 50 MHz operating clock: \textbf{48.41 MIPS}) \\
-Logic usage (ALMs used / total) & \todo{Fill \code{<used> / 41,910 (<pct>\%)} from Fitter Summary} \\
-Total registers & \todo{Fill total dedicated logic registers from Fitter Summary} \\
-Total block memory bits (used / total) & \todo{Fill \code{659,392 / 5,662,720 (12\%)} (64 KiB IMEM + 16 KiB DMEM + BTB/PHT)} \\
-\bottomrule
+\begin{center}
+{\small\textbf{Table 3:} Predictor of each configuration.}\par\vspace{3pt}
+\begin{tabular}{|>{\centering\arraybackslash}p{0.13\linewidth}|p{0.20\linewidth}|>{\centering\arraybackslash}p{0.11\linewidth}|>{\centering\arraybackslash}p{0.15\linewidth}|>{\centering\arraybackslash}p{0.11\linewidth}|>{\centering\arraybackslash}p{0.12\linewidth}|}
+\hline
+\textbf{Configuration} & \textbf{Scheme} & \textbf{BTB entries} & \textbf{BHT / PHT entries} & \textbf{History bits} & \textbf{Penalty (cycles)} \\
+\hline
+3 & Static, predict taken & 64 & 0 (none)      & 0 & 2 \\
+\hline
+4 & Bimodal (2-bit BHT)   & 64 & 256 (2-bit)   & 0 & 2 \\
+\hline
+5 & G-share (PHT + GHR)   & 64 & 256 (2-bit)   & 8 & 2 \\
+\hline
 \end{tabular}
+\end{center}
+
+\vspace{2pt}
+\begin{center}
+{\small\textbf{Figure 5:} Implemented branch predictor (Configuration 5: G-share, \code{predictor.sv}).}\par\vspace{3pt}
+\begin{ansbox}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Fetch inputs on left
+  \node[sig, left] at (0.1, 3.60) {i\_next\_pc[31:0]};
+  \node[sig, left] at (0.1, 2.35) {i\_pc[31:0]};
+  \node[sig, left] at (0.1, 0.90) {i\_rden (o\_imem\_rden)};
+
+  % BTB block (top)
+  \node[memblk, minimum width=4.0cm, minimum height=1.55cm, font=\scriptsize, align=center] (btb) at (4.35, 3.55) {%
+    \textbf{64-Entry Synchronous BTB}\\
+    \code{btb\_mem[63:0]} (M10K, $64 \times 55$b)\\
+    \code{\{q\_jal(1), q\_tag[23:0], q\_tgt[31:2]\}}\\
+    + \code{btb\_valid[63:0]} FF vector};
+
+  \node[gate, minimum width=2.45cm, minimum height=0.95cm, font=\scriptsize] (tagcmp) at (9.65, 3.20) {%
+    \textbf{Tag Match}\\
+    {\tiny\code{valid\_q \& (q\_tag==i\_pc[31:8])}}\\[-1pt]
+    {\tiny\code{\& (i\_pc[1:0]==2'b00)}}};
+
+  % GHR + XOR + PHT (bottom)
+  \node[blk, minimum width=3.05cm, minimum height=1.15cm, font=\scriptsize] (ghr) at (2.15, -0.45) {%
+    \textbf{8-bit GHR (\code{ghr\_q})}\\
+    {\tiny\code{ghr\_next = i\_upd\_cond ?}}\\[-1pt]
+    {\tiny\code{\{ghr\_q[6:0], i\_upd\_taken\} : ghr\_q}}};
+
+  \node[gate, circle, minimum size=0.72cm, font=\small\bfseries] (xor) at (4.85, 0.70) {$\oplus$};
+
+  \node[memblk, minimum width=3.85cm, minimum height=1.45cm, font=\scriptsize] (pht) at (8.45, 0.70) {%
+    \textbf{256-Entry 2-bit PHT}\\
+    \code{cnt\_mem[255:0]} (init \code{2'b01})\\
+    {\tiny sync read $\rightarrow$ \code{cnt\_q[1:0]} (\code{o\_count})}};
+
+  \node[blk, minimum width=2.1cm, minimum height=0.65cm, font=\scriptsize] (idxreg) at (8.45, -0.65) {%
+    \code{idx\_q[7:0]} $\rightarrow$ \code{o\_index}};
+
+  % Decision gates on right
+  \node[gate, minimum width=1.45cm, minimum height=0.75cm, font=\scriptsize] (orgate)  at (12.15, 1.55) {\textbf{OR}\\{\tiny\code{q\_jal | cnt\_q[1]}}};
+  \node[gate, minimum width=1.55cm, minimum height=0.80cm, font=\scriptsize] (andgate) at (14.25, 2.40) {\textbf{AND}\\{\tiny\code{o\_hit \& ...}}};
+
+  % Outputs on far right
+  \node[sig, right] at (15.70, 4.10) {o\_target = \{q\_tgt, 2'b00\}};
+  \node[sig, right] at (15.70, 3.20) {o\_hit};
+  \node[sig, right] at (15.70, 2.40) {o\_taken};
+  \node[sig, right] at (15.70, 0.70) {o\_count[1:0] (to IF/ID $\rightarrow$ EX)};
+  \node[sig, right] at (15.70, -0.65) {o\_index[7:0] (to IF/ID $\rightarrow$ EX)};
+
+  % EX Update bar at bottom
+  \node[blk, draw=teal!75!black, fill=teal!6, minimum width=14.0cm, minimum height=0.85cm, font=\scriptsize] (updb) at (8.10, -1.85) {%
+    \textbf{EX Update from \code{u\_bru}:} \code{i\_upd\_valid = ex\_vld \& is\_ctrl \& !is\_jalr}; writes BTB at \code{i\_upd\_pc[7:2]} with \code{\{i\_upd\_jal, tag, target\}};\\
+    writes 2-bit saturating \code{i\_upd\_bht} into \code{cnt\_mem[i\_upd\_index]}; shifts \code{i\_upd\_taken} into GHR when \code{i\_upd\_cond = ex\_vld \& is\_branch}};
+
+  % Connections
+  \draw[w] (0.2, 3.60) -- (1.15, 3.60) -- node[sig, above]{[7:2]} (btb.west);
+  \draw[w] (1.15, 3.60) |- (4.85, 1.50) -- node[sig, right]{[9:2]} (xor.north);
+  \fill (1.15, 3.60) circle (1.3pt);
+
+  \draw[w] (0.2, 2.35) -| (7.95, 3.05) -- ($(tagcmp.west)+(0,-0.15)$);
+  \node[sig, above] at (6.75, 2.37) {i\_pc[31:8], [1:0]};
+
+  \draw[w] (0.2, 0.90) -- (1.60, 0.90) |- ($(btb.west)+(0,-0.45)$);
+  \draw[w] (1.60, 0.90) |- ($(pht.west)+(0,0.35)$);
+  \fill (1.60, 0.90) circle (1.3pt);
+
+  \draw[w] (ghr.east) -| (xor.south);
+  \node[sig, below] at (4.35, -0.48) {ghr\_next[7:0]};
+  \draw[w] (xor.east) -- node[sig, above]{idx\_next} (pht.west);
+  \draw[w] (5.75, 0.70) |- (idxreg.west);
+  \fill (5.75, 0.70) circle (1.3pt);
+
+  \draw[w] ($(btb.east)+(0,0.55)$) -- (15.65, 4.10);
+  \draw[w] ($(btb.east)+(0,-0.20)$) -- node[sig, above]{valid\_q, q\_tag} ($(tagcmp.west)+(0,0.15)$);
+  \draw[w] ($(btb.east)+(0,-0.55)$) -| (11.10, 1.72) -- ($(orgate.west)+(0,0.17)$);
+  \node[sig, above] at (10.72, 1.75) {q\_jal};
+
+  \draw[w] (tagcmp.east) -- (13.15, 3.20) -- (15.65, 3.20);
+  \draw[w] (13.15, 3.20) |- ($(andgate.west)+(0,0.18)$);
+  \fill (13.15, 3.20) circle (1.3pt);
+
+  \draw[w] (pht.east) -- (11.10, 0.70) -- (15.65, 0.70);
+  \draw[w] (11.10, 0.70) |- ($(orgate.west)+(0,-0.17)$);
+  \fill (11.10, 0.70) circle (1.3pt);
+  \node[sig, left] at (11.08, 1.15) {cnt\_q[1]};
+
+  \draw[w] (orgate.east) -| ($(andgate.west)+(0,-0.18)$);
+  \draw[w] (andgate.east) -- (15.65, 2.40);
+  \draw[w] (idxreg.east) -- (15.65, -0.65);
+
+  % Update arrows
+  \draw[upd] (2.15, -1.42) -- (ghr.south);
+  \draw[upd] (4.35, -1.42) -- (4.35, 2.77);
+  \draw[upd] (7.05, -1.42) -- (7.05, -0.03);
+\end{tikzpicture}}
+\end{ansbox}
+\end{center}
+
+\qtitle{Q3.2}{How are \code{jal}, \code{jalr} and function returns handled?}
+\begin{ansbox}
+\begin{itemize}\itemsep3pt
+\item \textbf{\code{jal} (direct jumps / function calls) --- Predicted:} \code{jal} has a fixed PC-relative target and is recorded in the BTB with a 1-bit \code{q\_jal = 1} flag. On any subsequent BTB hit, \code{o\_taken = o\_hit \& (q\_jal | cnt\_q[1])} forces a taken prediction to \code{o\_target} regardless of the PHT counter (0-cycle penalty). On its first cold encounter (BTB miss), fetch falls through to \code{PC + 4}, EX detects \code{o\_taken \^{} ex\_pred\_taken = 1}, flushes IF and ID (2-cycle penalty), redirects to \code{alu\_data}, and fills the BTB entry (\code{i\_upd\_cond = 0}, so \code{jal} does not shift the GHR).
+\item \textbf{\code{jalr} and function returns (\code{ret = jalr x0, 0(x1)}) --- Not predicted:} Indirect jumps and returns depend on \code{rs1 + imm}, which can vary dynamically per call site (e.g., shared function epilogues or function pointers), and no return-address stack (RAS) is used. They are neither predicted nor written to the BTB (\code{i\_upd\_valid = 0} for \code{jalr}); fetch always predicts \code{PC + 4} (\code{ex\_pred\_taken = 0}), and EX redirects \code{next\_pc} to \code{\{alu\_data[31:1], 1'b0\}} while flushing IF/ID and ID/EX (a deterministic 2-cycle penalty per \code{jalr}/return, avoiding a 32-bit target comparator in EX).
+\end{itemize}
+\end{ansbox}
+
+% =====================================================================
+% 4. FPGA IMPLEMENTATION
+% =====================================================================
+\section{4. FPGA Implementation}
+
+\subsection{4.1. Timing and Resources}
+
+All FPGA measurements below come from Quartus Prime 18.1 Lite (\code{04\_fpga/quartus/simple\_riscv/}, revision \code{rv32i\_cfg5\_gshare}) targeting the Terasic \textbf{DE10-Standard} (\code{Cyclone V 5CSXFC6D6F31C6}). In \code{simple\_riscv.v}, \code{CLOCK\_50} (50~MHz) drives \code{altpll} (\code{u\_clock\_pll}, $\times 16 / 40$) to generate the 20~MHz clock (\code{clk\_20mhz}, 50.000~ns period constrained via \code{derive\_pll\_clocks} in \code{simple\_riscv.sdc}) that clocks \code{milestone4}.
+
+\begin{center}
+{\small\textbf{Table 4:} Timing and resource usage.}\par\vspace{3pt}
+\begin{tabular}{|p{0.42\linewidth}|p{0.52\linewidth}|}
+\hline
+\textbf{Item} & \textbf{Your result} \\
+\hline
+Configuration used & 5. G-share (Stall \& Forwarding + G-share, \code{CONFIG=5}) \\
+\hline
+Board clock / MCU clock (MHz) & 50 / 20 \\
+\hline
+Worst setup slack / worst hold slack (ns) & $+28.788\text{ ns}$ (Slow 1100mV 85C) / $+0.129\text{ ns}$ (Fast 1100mV 0C) \\
+\hline
+Maximum frequency, Fmax (MHz) & $47.14\text{ MHz}$ (Slow 1100mV 85C; $48.05\text{ MHz}$ at Slow 0C) \\
+\hline
+IPC (MCU\_TEST) / IPS (MIPS) & $0.9646$ / $45.47\text{ MIPS}$ ($\text{IPC}\times F_{\max}$; $19.29\text{ MIPS}$ at $20\text{ MHz}$) \\
+\hline
+Logic elements or ALMs (used / available) & $1\,926 \;/\; 41\,910\text{ ALMs}$ ($5\%$) \\
+\hline
+Registers & $2\,062$ \\
+\hline
+Memory bits (used / available) & $659\,392 \;/\; 5\,662\,720$ ($12\%$, $83 / 553$ M10K blocks) \\
+\hline
+IMEM / DMEM built as (RTL or IP) & RTL (synchronous SystemVerilog arrays inferred as M10K RAM/ROM) \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{4.2. Applications}
+
+\begin{center}
+{\small\textbf{Table 5:} Applications on the board.}\par\vspace{3pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.18\linewidth}|>{\raggedright\arraybackslash}p{0.27\linewidth}|>{\raggedright\arraybackslash}p{0.30\linewidth}|>{\raggedright\arraybackslash}p{0.14\linewidth}|}
+\hline
+\textbf{Application} & \textbf{Input used} & \textbf{Output used} & \textbf{FPGA board used} \\
+\hline
+Large factorial ($n!$, $0 \le n \le 20$) & \code{SW[1:0]} (digit select), \code{KEY[1]} (increment digit), \code{KEY[2]} (compute $n!$), \code{SW[4:2]} (result page), \code{KEY[0]} (reset) & \code{HEX0..HEX3} (input $n$), \code{HEX0..HEX5} (6-digit decimal pages of $n!$; \code{E} on \code{HEX0} if $n > 20$), \code{LEDR[9:0]} (input) & DE10-Standard \\
+\hline
+Large Fibonacci ($F_n$, $0 \le n \le 93$) & \code{SW[1:0]} (digit select), \code{KEY[1]} (increment digit), \code{KEY[3]} (compute $F_n$), \code{SW[4:2]} (result page), \code{KEY[0]} (reset) & \code{HEX0..HEX3} (input $n$), \code{HEX0..HEX5} (6-digit decimal pages of $F_n$; \code{E} on \code{HEX0} if $n > 93$), \code{LEDR[9:0]} (input) & DE10-Standard \\
+\hline
+Square root ($\sqrt{x}$, 2 decimals) & \code{SW[1:0]} (digit select), \code{KEY[1]} (increment digit), \code{KEY[2]} (compute $\sqrt{x}$), \code{KEY[0]} (reset) & \code{HEX0..HEX3} (input $x \in [0,9999]$, then $\text{round}(100\sqrt{x})$), \code{LEDR[9:0]} (input) & DE10-Standard \\
+\hline
+\end{tabular}
+\end{center}
+
+% =====================================================================
+% PAGE 7: APPLICATION PHOTOS & VIDEO LINK
+% =====================================================================
+\clearpage
+\markboth{4. FPGA Implementation}{}
+
+\begin{center}
+{\small\textbf{Figure 6:} Applications running on the board.}\par\vspace{3pt}
+\begin{ansbox}
+\centering
+{\footnotesize\bfseries 1. Large Factorial ($15! = 1\,307\,674\,368\,000$)}\par\vspace{3pt}
+\appshot[0.24\linewidth]{Figures/factorial_01.png}{(a) Input $n = 15$}\hfill%
+\appshot[0.24\linewidth]{Figures/factorial_02.png}{(b) Page 0: \code{368000}}\hfill%
+\appshot[0.24\linewidth]{Figures/factorial_03.png}{(c) Page 1: \code{307674}}\hfill%
+\appshot[0.24\linewidth]{Figures/factorial_04.png}{(d) Page 2: \code{000001}}
+
+\vspace{7pt}\hrule height 0.4pt\vspace{6pt}
+{\footnotesize\bfseries 2. Large Fibonacci ($F_{50} = 12\,586\,269\,025$)}\par\vspace{3pt}
+\appshot[0.31\linewidth]{Figures/Fibonaci_01.png}{(a) Input $n = 50$}\hfill%
+\appshot[0.31\linewidth]{Figures/Fibonaci_02.png}{(b) Page 0: \code{269025}}\hfill%
+\appshot[0.31\linewidth]{Figures/Fibonaci_03.png}{(c) Page 1: \code{012586}}
+
+\vspace{7pt}\hrule height 0.4pt\vspace{6pt}
+{\footnotesize\bfseries 3. Integer / Fixed-Point Square Root ($\sqrt{1009} \approx 31.76$)}\par\vspace{3pt}
+\appshot[0.44\linewidth]{Figures/int_sqrt_01.png}{(a) Input $x = 1009$}\hfill%
+\appshot[0.44\linewidth]{Figures/int_sqrt_02.png}{(b) Result: \code{3176} ($31.76$)}
+\end{ansbox}
+\end{center}
+
+\vspace{0.6em}
+{\normalsize\bfseries Video link} {\normalsize (optional)}\par\vspace{0.25em}
+\begin{ansbox}
+\href{https://drive.google.com/drive/folders/15iEUYIqmCEzojyr7aex2T_T8y7w59n1P?usp=drive_link}{https://drive.google.com/drive/folders/15iEUYIqmCEzojyr7aex2T\_T8y7w59n1P?usp=drive\_link}
+\end{ansbox}
 
 \end{document}

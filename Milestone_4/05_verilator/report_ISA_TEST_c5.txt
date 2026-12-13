@@ -126,20 +126,41 @@ PASS    LH              LH.OFFSET             Address, lane, and sign extension 
 PASS    LH              2048 cases            All check groups passed                 127265710 ns
 PASS    LHU             LHU.OFFSET            Address, lane, and zero extension       128047850 ns
 PASS    LHU             2048 cases            All check groups passed                 128051630 ns
+PASS    FWD_ALU         FWD_ALU.SOURCE        Forwarding to rs1 or rs2, d=1..3        128093450 ns
+PASS    FWD_ALU         FWD_ALU.BOTH          Forwarding to both sources              128122810 ns
+PASS    FWD_ALU         156 cases             All check groups passed                 128126590 ns
+PASS    LOADUSE         LOADUSE.ALU           Load result used by ALU                 128148890 ns
+PASS    LOADUSE         LOADUSE.CONTROL       Load result used by branch, jalr        128189970 ns
+PASS    LOADUSE         LOADUSE.STORE         Load result used by store               128220570 ns
+PASS    LOADUSE         150 cases             All check groups passed                 128224350 ns
+PASS    MEM_HAZARD      MEM_HAZARD.ST_LD      Store then load, same word              128310150 ns
+PASS    MEM_HAZARD      MEM_HAZARD.LD_LD      Back-to-back loads, other addresses     128339390 ns
+PASS    MEM_HAZARD      225 cases             All check groups passed                 128343170 ns
+PASS    LINK_REG        LINK_REG.READ         Link register used at once              128354810 ns
+PASS    LINK_REG        21 cases              All check groups passed                 128358590 ns
+PASS    X0_FWD          X0_FWD.READ           Register x0 is never forwarded          128381810 ns
+PASS    X0_FWD          48 cases              All check groups passed                 128385590 ns
+PASS    BR_HAZARD       BR_HAZARD.OPERANDS    Branch on fresh operands                128425250 ns
+PASS    BR_HAZARD       BR_HAZARD.B2B         Back-to-back branches                   128461730 ns
+PASS    BR_HAZARD       BR_HAZARD.JALR        Jump register with a fresh base         128469650 ns
+PASS    BR_HAZARD       141 cases             All check groups passed                 128473430 ns
+PASS    WRONG_PATH      WRONG_PATH.NO_EFFECT  Wrong path has no effect                128493770 ns
+PASS    WRONG_PATH      24 cases              All check groups passed                 128497550 ns
+PASS    IO_READ         IO_READ.BUS           I/O loads through the bus               128506850 ns
+PASS    IO_READ         11 cases              All check groups passed                 128510630 ns
 
 
 ============================================================
 SIMULATION SUMMARY
 ============================================================
-Check groups passed  = 86/86
-Cases passed         = 404988/404988
-Pin checks passed    = 0/0
-Total cycles         = 6402610
-Total instructions   = 5497866
-IPC                  = 0.8587
-Total branches/jumps = 878368
-Mispredictions       = 452308
-Prediction accuracy  = 48.51 %
+Check groups passed  = 100/100
+Cases passed         = 405764/405764
+Total cycles         = 6437161
+Total instructions   = 5529529
+IPC                  = 0.8590
+Total branches/jumps = 882968
+Mispredictions       = 453652
+Prediction accuracy  = 48.62 %
 SCORE                = 1.00 / 1.00
 RESULT = PASS
 ============================================================

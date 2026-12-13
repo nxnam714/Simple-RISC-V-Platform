@@ -1,0 +1,46 @@
+
+
+HCMUT - Computer Architecture Laboratory - DOELAB
+Milestone 4 timer test
+
+[1] Timer measures instruction time
+PASS    Loop of 1 iteration takes at least 3 cycles                        144290 ns
+PASS    Loop of 2 iterations takes at least 5 cycles                       167370 ns
+PASS    Loop of 10 iterations takes at least 21 cycles                     195010 ns
+PASS    Loop of 1000 iterations takes at least 2001 cycles                 277970 ns
+PASS    Loop of 50000 iterations takes at least 100001 cycles             2342110 ns
+PASS    100 NOP instructions take at least 101 cycles                     2366250 ns
+PASS    160 load and store instructions take at least 161 cycles          2386510 ns
+PASS    100 jump and branch instructions take at least 101 cycles         2406930 ns
+PASS    Two COUNT_LO reads in a row differ by 1 to 1024                   2433810 ns
+PASS    Timer adds 1 every clock cycle (checked against the testbench clock)    2530230 ns
+
+[2] Timer control
+PASS    Count restarts from 0 and goes up when EN is set                  2559630 ns
+PASS    CTRL reads back EN, and CLR reads 0                               2573790 ns
+PASS    Count holds when EN is 0                                          2593470 ns
+PASS    Count continues from the held value when EN is 1                  2611190 ns
+PASS    Writing CLR while running sets the count to 0                     2668070 ns
+PASS    Writing CLR while stopped sets the count to 0 and EN to 0         2687550 ns
+PASS    COUNT_HI stays 0 while the count is small                         2703010 ns
+
+[3] Timer measures C programs
+PASS    Bubble sort of 64 words takes at least 23000 cycles               3375210 ns
+PASS    Tower of Hanoi with 10 disks takes at least 2200 cycles           3461570 ns
+PASS    CRC-32 of 1 KiB takes at least 62000 cycles                       4769930 ns
+PASS    100 software multiplies take at least 12000 cycles                5061790 ns
+PASS    Byte copy of 1 KiB takes at least 7000 cycles                     5381310 ns
+PASS    HEX pins show each measured cycle count                           5445110 ns
+
+============================================================
+SIMULATION SUMMARY
+============================================================
+Checks passed        = 23/23
+Total cycles         = 272281
+Total instructions   = 264322
+IPC                  = 0.9708
+Total branches/jumps = 81771
+Mispredictions       = 3066
+Prediction accuracy  = 96.25 %
+RESULT = PASS
+============================================================

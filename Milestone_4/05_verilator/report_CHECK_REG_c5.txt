@@ -1,87 +1,82 @@
 
 
 HCMUT - Computer Architecture Laboratory - DOELAB
-Milestone 3 register test
+Milestone 4 register test
 
 [1] DMEM through the bus
-PASS    Stores and returns a 32-bit word                                   102070 ns
-PASS    Reads a single byte or halfword                                    116970 ns
-PASS    Writes a single byte or halfword                                   131410 ns
-PASS    LB and LH keep the sign of the value                               146690 ns
-PASS    Last word of DMEM can be used                                      160350 ns
+PASS    Stores and returns a 32-bit word                                   100470 ns
+PASS    Reads a single byte or halfword                                    115250 ns
+PASS    Writes a single byte or halfword                                   129730 ns
+PASS    LB and LH keep the sign of the value                               145050 ns
+PASS    Last word of DMEM can be used                                      158750 ns
 
 [2] Unmapped addresses
-PASS    Unmapped addresses read as 0                                       189350 ns
-PASS    Writing past the end of DMEM changes nothing                       205990 ns
+PASS    Unmapped addresses read as 0                                       187410 ns
+PASS    Writing past the end of DMEM changes nothing                       204050 ns
 
 [3] LED
-PASS    LED registers and pins start at 0                                  230590 ns
-PASS    Writing other addresses does not change the LEDs                   249510 ns
-PASS    Each LED register drives its pins                                  274530 ns
-PASS    Red, green and blue are separate registers                         291670 ns
-PASS    LED registers accept byte and halfword writes                      309830 ns
+PASS    LED registers and pins start at 0                                  228470 ns
+PASS    Writing other addresses does not change the LEDs                   247470 ns
+PASS    Each LED register drives its pins                                  272490 ns
+PASS    Red, green and blue are separate registers                         289670 ns
+PASS    LED registers accept byte and halfword writes                      307830 ns
 
 [4] Seven-segment displays
-PASS    Digit registers start at 0, all segments off                       344450 ns
-PASS    Each digit has its own register, pins are active low               367110 ns
-PASS    Each digit uses bits 6:0                                           379670 ns
-PASS    Digit registers accept byte and halfword writes                    398890 ns
-PASS    Writing past HEX7 changes nothing                                  413150 ns
+PASS    Digit registers start at 0, all segments off                       342070 ns
+PASS    Each digit has its own register, pins are active low               364690 ns
+PASS    Each digit uses bits 6:0                                           377370 ns
+PASS    Digit registers accept byte and halfword writes                    396670 ns
+PASS    Writing past HEX7 changes nothing                                  410970 ns
 
 [5] Switches
-PASS    SW starts at 0                                                     435770 ns
-PASS    SW reads the switch pins                                           450370 ns
-PASS    SW is read-only                                                    460930 ns
+PASS    SW starts at 0                                                     433530 ns
+PASS    SW reads the switch pins                                           447730 ns
+PASS    SW is read-only                                                    458170 ns
 
 [6] Buttons
-PASS    KEY starts at 0                                                    482050 ns
-PASS    KEY reads 1 when a button is pressed                               499710 ns
-PASS    KEY is read-only                                                   509570 ns
+PASS    KEY starts at 0                                                    479110 ns
+PASS    KEY reads 1 when a button is pressed                               496690 ns
+PASS    KEY is read-only                                                   506590 ns
 
 [7] Button press and release
-PASS    KEY stays 1 while a button is held                                 547390 ns
-PASS    Each button works on its own                                       561910 ns
-PASS    KEY returns to 0 when a button is released                         585290 ns
+PASS    KEY stays 1 while a button is held                                 544390 ns
+PASS    Each button works on its own                                       558750 ns
+PASS    KEY returns to 0 when a button is released                         582170 ns
 
 [8] Timer: registers
-PASS    Timer registers start at 0                                         613150 ns
-PASS    COUNT_LO and COUNT_HI are read-only                                627790 ns
-PASS    CTRL stores only EN, and CLR always reads 0                        644210 ns
-PASS    Timer counts when EN is 1                                          656790 ns
-PASS    Writing CLR sets the count to 0                                    671330 ns
-PASS    CTRL accepts byte writes                                           683650 ns
+PASS    Timer registers start at 0                                         609730 ns
+PASS    COUNT_LO and COUNT_HI are read-only                                624250 ns
+PASS    CTRL stores only EN, and CLR always reads 0                        640710 ns
+PASS    Timer counts when EN is 1                                          653270 ns
+PASS    Writing CLR sets the count to 0                                    667910 ns
+PASS    CTRL accepts byte writes                                           680350 ns
 
 [9] Timer: counting
-PASS    Count goes up by 1 every clock cycle                               712750 ns
+PASS    Count restarts from 0 and goes up every clock cycle                834050 ns
 
 [10] Timer: hold and resume
-PASS    Count holds when EN is 0 and continues when EN is 1                748550 ns
+PASS    Count holds when EN is 0 and continues when EN is 1                870030 ns
 
 [11] Timer: clear
-PASS    Writing CLR while running sets the count to 0                      781490 ns
+PASS    Writing CLR while running sets the count to 0                      943650 ns
 
 [12] GPIO
-PASS    GPIO registers start at 0, all pins are inputs                     811530 ns
-PASS    GPIO_IN reads the input pins                                       825930 ns
-PASS    Output pins drive GPIO_OUT and read it back                        844810 ns
-PASS    Each pin has its own direction, GPIO_IN is read-only               864150 ns
-PASS    GPIO registers accept byte and halfword writes                     885850 ns
-
-Groups passed:   12/12
-Final result:    PASS
-
+PASS    GPIO registers start at 0, all pins are inputs                     973570 ns
+PASS    GPIO_IN reads the input pins                                       988130 ns
+PASS    Output pins drive GPIO_OUT and read it back                       1007170 ns
+PASS    Each pin has its own direction, GPIO_IN is read-only              1026550 ns
+PASS    GPIO registers accept byte and halfword writes                    1048070 ns
 
 ============================================================
 SIMULATION SUMMARY
 ============================================================
 Check groups passed  = 12/12
 Cases passed         = 139/139
-Pin checks passed    = 100/100
-Total cycles         = 45701
-Total instructions   = 39789
-IPC                  = 0.8706
-Total branches/jumps = 8827
-Mispredictions       = 1597
-Prediction accuracy  = 81.91 %
+Total cycles         = 52456
+Total instructions   = 46839
+IPC                  = 0.8929
+Total branches/jumps = 12604
+Mispredictions       = 1479
+Prediction accuracy  = 88.27 %
 RESULT = PASS
 ============================================================

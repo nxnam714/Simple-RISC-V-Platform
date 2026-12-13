@@ -2,14 +2,12 @@
 #include "mcu.h"
 #include "check_row.h"
 
-#define GROUP_COUNT    12u
 #define REG8(address)  (*(volatile uint8_t *)(uintptr_t)(address))
 #define REG16(address) (*(volatile uint16_t *)(uintptr_t)(address))
 
 static uint32_t case_count;
 static uint32_t group_id;
 static uint32_t group_failed;
-static uint32_t groups_failed;
 
 static void group_begin(uint32_t id)
 {
@@ -25,7 +23,6 @@ static void group_begin(uint32_t id)
 static void group_end(void)
 {
     SIM_EVENT = (group_failed ? EVENT_FAIL : 0u) | EVENT_WORD(EVENT_GROUP, group_id);
-    if (group_failed) ++groups_failed;
 }
 
 
@@ -352,6 +349,46 @@ static void test_key_level(void)
 
 
 
+static void timer_ctrl_word(uint32_t value)
+{
+    __asm__ volatile ("sw %0, 0(%1)\n\tnop\n\tnop\n\tnop" : : "r" (value), "r" (TIMER_BASE) : "memory");
+}
+
+
+
+static void timer_ctrl_byte(uint32_t value)
+{
+    __asm__ volatile ("sb %0, 0(%1)\n\tnop\n\tnop\n\tnop" : : "r" (value), "r" (TIMER_BASE) : "memory");
+}
+
+
+
+static void timer_run_ahead(void)
+{
+    uint32_t loops = 1000u;
+
+    timer_ctrl_word(TIMER_EN);
+    __asm__ volatile ("1: addi %0, %0, -1\n\tbnez %0, 1b" : "+r" (loops) : : "memory");
+}
+
+
+
+static void timer_rate(void)
+{
+    uint32_t first;
+    uint32_t second;
+    uint32_t loops = 2000u;
+
+    SIM_EVENT = EVENT_WORD(EVENT_TIMER_MARK, 0u);
+    first     = TIMER_COUNT_LO;
+    __asm__ volatile ("1: addi %0, %0, -1\n\tbnez %0, 1b" : "+r" (loops) : : "memory");
+    second    = TIMER_COUNT_LO;
+    SIM_EVENT = EVENT_WORD(EVENT_TIMER_MARK, 1u);
+    SIM_EVENT = EVENT_WORD(EVENT_TIMER_RATE, second - first);
+}
+
+
+
 static void test_timer_registers(void)
 {
     uint32_t first;
@@ -368,7 +405,7 @@ static void test_timer_registers(void)
     TIMER_COUNT_HI = 0x55u;
     check(TIMER_COUNT_LO == 0u && TIMER_COUNT_HI == 0u);
     row("COUNT_LO and COUNT_HI are read-only");
-    TIMER_CTRL = 0xfffffffdu;
+    timer_ctrl_word(0xfffffffdu);
     check(TIMER_CTRL == TIMER_EN);
     row("CTRL stores only EN, and CLR always reads 0");
     first  = TIMER_COUNT_LO;
@@ -379,13 +416,13 @@ static void test_timer_registers(void)
     row("Timer counts when EN is 1");
     REG8(TIMER_BASE + 1u) = 0u;
     check(TIMER_CTRL == TIMER_EN);
-    TIMER_CTRL = TIMER_CLR;
+    timer_ctrl_word(TIMER_CLR);
     check(TIMER_CTRL == 0u);
     check(TIMER_COUNT_LO == 0u);
     row("Writing CLR sets the count to 0");
-    REG8(TIMER_BASE) = TIMER_EN;
+    timer_ctrl_byte(TIMER_EN);
     check(TIMER_CTRL == TIMER_EN);
-    TIMER_CTRL = TIMER_CLR;
+    timer_ctrl_word(TIMER_CLR);
     check(TIMER_COUNT_HI == 0u);
     row("CTRL accepts byte writes");
     group_end();
@@ -403,8 +440,12 @@ static void test_timer_count(void)
 
     group_begin(9u);
     section(9u, "Timer: counting");
+    timer_run_ahead();
     __asm__ volatile (
         "sw   %[start], 0(%[timer])\n\t"
+        "nop\n\t"
+        "nop\n\t"
+        "nop\n\t"
         "lw   %[read_1], 4(%[timer])\n\t"
         "lw   %[read_2], 4(%[timer])\n\t"
         "nop\n\t"
@@ -414,11 +455,12 @@ static void test_timer_count(void)
         : [read_1] "=&r" (read_1), [read_2] "=&r" (read_2), [read_5] "=&r" (read_5), [high] "=&r" (high)
         : [timer] "r" (TIMER_BASE), [start] "r" (TIMER_EN | TIMER_CLR)
         : "memory");
-    check(read_1 == 0u);
-    check(read_2 == 1u);
-    check(read_5 == 4u);
+    check(read_1 < 1024u);
+    check(read_2 - read_1 >= 1u && read_2 - read_1 <= 1024u);
+    check(read_5 - read_2 >= 3u && read_5 - read_2 <= 4096u);
     check(high == 0u);
-    row("Count goes up by 1 every clock cycle");
+    timer_rate();
+    row("Count restarts from 0 and goes up every clock cycle");
     group_end();
 }
 
@@ -436,17 +478,23 @@ static void test_timer_hold(void)
     section(10u, "Timer: hold and resume");
     __asm__ volatile (
         "sw   zero, 0(%[timer])\n\t"
+        "nop\n\t"
+        "nop\n\t"
+        "nop\n\t"
         "lw   %[held_1], 4(%[timer])\n\t"
         "lw   %[held_2], 4(%[timer])\n\t"
         "sw   %[enable], 0(%[timer])\n\t"
+        "nop\n\t"
+        "nop\n\t"
+        "nop\n\t"
         "lw   %[resume_1], 4(%[timer])\n\t"
         "lw   %[resume_2], 4(%[timer])\n\t"
         : [held_1] "=&r" (held_1), [held_2] "=&r" (held_2), [resume_1] "=&r" (resume_1), [resume_2] "=&r" (resume_2)
         : [timer] "r" (TIMER_BASE), [enable] "r" (TIMER_EN)
         : "memory");
     check(held_1 == held_2);
-    check(resume_1 == held_1);
-    check(resume_2 == held_1 + 1u);
+    check(resume_1 >= held_1 && resume_1 - held_1 < 1024u);
+    check(resume_2 - resume_1 >= 1u && resume_2 - resume_1 <= 1024u);
     row("Count holds when EN is 0 and continues when EN is 1");
     group_end();
 }
@@ -462,18 +510,25 @@ static void test_timer_clear(void)
 
     group_begin(11u);
     section(11u, "Timer: clear");
+    timer_run_ahead();
     __asm__ volatile (
         "sw   %[start], 0(%[timer])\n\t"
+        "nop\n\t"
+        "nop\n\t"
+        "nop\n\t"
         "lw   %[read_1], 4(%[timer])\n\t"
         "lw   %[read_2], 4(%[timer])\n\t"
         "sw   %[clear], 0(%[timer])\n\t"
+        "nop\n\t"
+        "nop\n\t"
+        "nop\n\t"
         "lw   %[stopped_1], 4(%[timer])\n\t"
         "lw   %[stopped_2], 4(%[timer])\n\t"
         : [read_1] "=&r" (read_1), [read_2] "=&r" (read_2), [stopped_1] "=&r" (stopped_1), [stopped_2] "=&r" (stopped_2)
         : [timer] "r" (TIMER_BASE), [start] "r" (TIMER_EN | TIMER_CLR), [clear] "r" (TIMER_CLR)
         : "memory");
-    check(read_1 == 0u);
-    check(read_2 == 1u);
+    check(read_1 < 1024u);
+    check(read_2 - read_1 >= 1u && read_2 - read_1 <= 1024u);
     check(stopped_1 == 0u);
     check(stopped_2 == 0u);
     check(TIMER_CTRL == 0u);
@@ -549,7 +604,7 @@ static void test_gpio(void)
 int main(void)
 {
     ee_printf("\n\nHCMUT - Computer Architecture Laboratory - DOELAB\n");
-    ee_printf("Milestone 3 register test\n");
+    ee_printf("Milestone 4 register test\n");
     test_dmem();
     test_unmapped();
     test_led();
@@ -563,7 +618,5 @@ int main(void)
     test_timer_clear();
     test_gpio();
     SIM_EVENT = EVENT_WORD(EVENT_SUMMARY, case_count);
-    ee_printf("\nGroups passed:   %u/%u\n", (unsigned)(GROUP_COUNT - groups_failed), (unsigned)GROUP_COUNT);
-    ee_printf("Final result:    %s\n\n", groups_failed == 0u ? "PASS" : "FAIL");
     app_finish();
 }

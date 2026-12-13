@@ -8,14 +8,18 @@
         `define MAX_CYCLES 2_000_000
     `endif
 
-    `define TIMEOUT (`RST_DUR + `CLK_DUR * (`MAX_CYCLES + 1000))
+    `define TIMEOUT (longint'(`RST_DUR) + longint'(`CLK_DUR) * (longint'(`MAX_CYCLES) + 1000))
 
-    `ifndef WAVE_START_TIME
-        `define WAVE_START_TIME 0
+    `ifdef WAVE_START_TIME
+        `define WAVE_START 64'd`WAVE_START_TIME
+    `else
+        `define WAVE_START 64'd0
     `endif
 
-    `ifndef WAVE_STOP_TIME
-        `define WAVE_STOP_TIME `TIMEOUT
+    `ifdef WAVE_STOP_TIME
+        `define WAVE_STOP 64'd`WAVE_STOP_TIME
+    `else
+        `define WAVE_STOP `TIMEOUT
     `endif
 
     `ifndef REPORT_FILE
@@ -24,6 +28,22 @@
 
     `ifndef GROUP_COUNT
         `define GROUP_COUNT 12
+    `endif
+
+    `ifndef STALL_CYCLES
+        `define STALL_CYCLES 2000
+    `endif
+
+    `ifndef PIN_WINDOW
+        `define PIN_WINDOW 64
+    `endif
+
+    `ifndef QUIET_CYCLES
+        `define QUIET_CYCLES 0
+    `endif
+
+    `ifndef RATE_TOL
+        `define RATE_TOL 64
     `endif
 
 `endif

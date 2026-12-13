@@ -1,9 +1,7 @@
 module tb_device (
-    // Bus Interface
-    input  logic [11:0] i_addr        , // Offset Address
+    input  logic [11:0] i_addr        , // Offset address
     input  logic [31:0] i_wdata       ,
     input  logic        i_wren        ,
-    // Debug Interface
     output logic        o_event_valid ,
     output logic [31:0] o_event_data  ,
     output logic        o_print_valid ,
