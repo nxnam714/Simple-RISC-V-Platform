@@ -234,173 +234,245 @@ All five configurations are implemented in a single parameterized design (\code{
 {\small\textbf{Figure 3:} Implemented pipelined processor.}\par\vspace{3pt}
 \begin{ansbox}
 \centering
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}[x=1cm,y=1cm]
-  % Stage headers
-  \node[font=\small\bfseries, text=hcmutblue] at (1.35, 5.75) {IF Stage};
-  \node[font=\small\bfseries, text=hcmutblue] at (5.45, 5.75) {ID Stage};
-  \node[font=\small\bfseries, text=hcmutblue] at (9.95, 5.75) {EX Stage};
-  \node[font=\small\bfseries, text=hcmutblue] at (14.05, 5.75) {MEM Stage};
-  \node[font=\small\bfseries, text=hcmutblue] at (17.70, 5.75) {WB Stage};
+\resizebox{0.99\linewidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    pbar/.style={draw=black!75, fill=gray!18, line width=0.65pt},
+    sblk/.style={draw=black!80, fill=white, rounded corners=1.5pt, line width=0.65pt, align=center, font=\scriptsize},
+    mblk/.style={draw=hcmutblue!85!black, fill=hcmutblue!6, rounded corners=1.5pt, line width=0.7pt, align=center, font=\scriptsize},
+    smux/.style={draw=black!80, fill=gray!12, line width=0.6pt},
+    lbl/.style={font=\tiny\ttfamily, inner sep=1pt}
+  ]
 
-  % Pipeline registers (span y = -0.80 to y = 4.55, clear of top/bottom buses)
-  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (ifid)  at (3.45, 1.88) {\rotatebox{90}{IF/ID (\code{id\_*})}};
-  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (idex)  at (7.45, 1.88) {\rotatebox{90}{ID/EX (\code{ex\_*})}};
-  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (exmem) at (12.35, 1.88) {\rotatebox{90}{EX/MEM (\code{mem\_*})}};
-  \node[regbar, minimum width=0.50cm, minimum height=5.35cm] (memwb) at (15.75, 1.88) {\rotatebox{90}{MEM/WB (\code{wb\_*})}};
+  % ==================== STAGE LABELS ====================
+  \node[font=\footnotesize\bfseries, text=hcmutblue] at (1.55, 6.15) {IF};
+  \node[font=\footnotesize\bfseries, text=hcmutblue] at (4.25, 6.15) {ID};
+  \node[font=\footnotesize\bfseries, text=hcmutblue] at (8.15, 6.15) {EX};
+  \node[font=\footnotesize\bfseries, text=hcmutblue] at (11.25, 6.15) {MEM};
+  \node[font=\footnotesize\bfseries, text=hcmutblue] at (14.05, 6.15) {WB};
 
-  % ---------------- IF STAGE ----------------
-  \node[mux, minimum width=0.62cm, minimum height=1.55cm, font=\tiny] (pcmux) at (-0.62, 2.25) {PC\\Mux};
-  \node[blk, minimum width=0.82cm, minimum height=0.95cm, font=\scriptsize\bfseries] (pcreg) at (0.95, 2.25) {PC\\\tiny\code{if\_vld}};
-  \node[blk, minimum width=1.10cm, minimum height=0.75cm, font=\scriptsize] (pcadd) at (2.25, 3.70) {\code{u\_pc4}\\(+4)};
-  \node[memblk, minimum width=1.68cm, minimum height=1.15cm, font=\scriptsize] (imem) at (2.25, 2.15) {\textbf{IMEM}\\{\tiny sync read}\\{\tiny\code{o\_imem\_rden}}};
-  \node[memblk, minimum width=1.68cm, minimum height=1.25cm, font=\scriptsize] (pred) at (2.25, 0.45) {\textbf{Predictor}\\{\tiny\code{u\_pred}}\\{\tiny BTB+PHT+GHR}};
+  % ==================== TOP BUS & DATA MEMORY (MEM STAGE) ====================
+  \node[mblk, minimum width=1.0cm, minimum height=0.74cm] (dmem) at (9.90, 5.35) {\fontsize{5.5}{6}\selectfont\textbf{DMEM}};
+  \draw (9.78, 4.98) -- (9.90, 5.12) -- (10.02, 4.98);
+  \node[mblk, minimum width=1.3cm, minimum height=0.74cm] (sbus) at (11.65, 5.35) {\fontsize{5.5}{6}\selectfont\textbf{Simple Bus}};
+  \node[mblk, minimum width=1.3cm, minimum height=0.74cm] (iodev) at (13.65, 5.35) {\fontsize{5.5}{6}\selectfont\textbf{I/O Devices}};
+  \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}, line width=0.65pt] (dmem.east) -- (sbus.west);
+  \draw[{Stealth[length=1.5mm]}-{Stealth[length=1.5mm]}, line width=0.65pt] (sbus.east) -- (iodev.west);
 
-  \draw[w] (pcmux.east) -- node[sig, above]{next\_pc} (pcreg.west);
-  \draw[w] (0.20, 2.25) |- (imem.west);
-  \draw[w] (0.20, 2.25) |- (pred.west);
-  \fill (0.20, 2.25) circle (1.3pt);
+  % ==================== PIPELINE REGISTERS ====================
+  % IF/ID (2.96), ID/EX (6.24), EX/MEM (10.55), MEM/WB (14.40)
+  \foreach \x/\nm in {2.56/{IF/ID}, 5.84/{ID/EX}, 10.15/{EX/MEM}, 12.60/{MEM/WB}} {
+    \draw[pbar] (\x, -0.55) rectangle (\x+0.22, 4.68);
+    \draw (\x+0.04, -0.55) -- (\x+0.11, -0.39) -- (\x+0.18, -0.55);
+    \node[font=\tiny\bfseries, text=black!75, below] at (\x+0.11, -0.58) {\nm};
+  }
+  % Flush / stall stubs on IF/ID and ID/EX
+  \draw[-{Stealth[length=1.5mm]}, line width=0.6pt, draw=mutedorange] (2.67, 5.22) -- (2.67, 4.68);
+  \node[lbl, text=mutedorange, above, align=center] at (2.67, 5.24) {flush /\\[-1pt]stall};
+  \draw[-{Stealth[length=1.5mm]}, line width=0.6pt, draw=mutedorange] (5.95, 5.22) -- (5.95, 4.68);
+  \node[lbl, text=mutedorange, above, align=center] at (5.95, 5.24) {flush /\\[-1pt]stall};
 
-  \draw[w] (pcreg.north) |- (pcadd.west);
-  \draw[w] (pcreg.east) -- ++(0.14,0) |- (3.20, 3.12);
-  \node[sig, above] at (2.75, 3.12) {pc};
-  \draw[w] (pcadd.east) -- (3.20, 3.70);
-  \node[sig, above] at (3.00, 3.73) {pc4};
-  \draw[w] (pcadd.north) -- ++(0,0.35) -| ($(pcmux.west)+(-0.22,0.45)$) -- ($(pcmux.west)+(0,0.45)$);
+  % ==================== IF STAGE (IMEM, PC, +4, Predictor vertically aligned at x = 1.65) ====================
+  % Trapezoid PC Mux (4 clean priority inputs on left)
+  \draw[smux] (-0.12, 2.15) -- (0.18, 2.33) -- (0.18, 3.57) -- (-0.12, 3.75) -- cycle;
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt] (-1.10, 3.48) -- (-0.12, 3.48) node[lbl, pos=0, above right, inner sep=0.5pt]{redir\_pc};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt] (-1.10, 3.13) -- (-0.12, 3.13) node[lbl, pos=0, above right, inner sep=0.5pt]{pc(stall)};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt] (-1.10, 2.77) -- (-0.12, 2.77) node[lbl, pos=0, above right, inner sep=0.5pt]{pred\_pc};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt] (-1.10, 2.42) -- (-0.12, 2.42) node[lbl, pos=0, above right, inner sep=0.5pt]{pc+4};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt, draw=mutedorange] (0.03, 4.10) -- (0.03, 3.66);
+  \node[lbl, text=mutedorange, above] at (0.03, 4.12) {sel};
 
-  \draw[w] (imem.east) -- (3.20, 2.15);
-  \draw[w] (pred.east) -- (3.20, 0.45);
-  \draw[w] ($(pred.south)+(-0.30,0)$) -- ++(0,-0.32) -| ($(pcmux.west)+(-0.36,-0.15)$) -- ($(pcmux.west)+(0,-0.15)$);
-  \node[sig, below] at (0.85, -0.50) {p\_taken, p\_target};
+  % Vertically aligned IF column at x = 1.56: IMEM, PC, +4, Predictor
+  \node[mblk, minimum width=1.04cm, minimum height=0.76cm] (imem)  at (1.36, 4.15) {\textbf{IMEM}};
+  \draw (1.24, 3.77) -- (1.36, 3.91) -- (1.48, 3.77);
 
-  % ---------------- ID STAGE ----------------
-  \node[blk, minimum width=1.65cm, minimum height=1.00cm, font=\scriptsize] (dec) at (5.15, 3.65) {\textbf{Decoder}\\{\tiny\code{u\_dec}}};
-  \node[blk, minimum width=1.75cm, minimum height=1.45cm, font=\scriptsize] (rf)  at (5.05, 2.05) {\textbf{RegFile}\\{\tiny\code{u\_rf (32x32)}}};
-  \node[mux, minimum width=0.55cm, minimum height=1.25cm, font=\tiny] (idbyp) at (6.50, 2.05) {WB\\Byp};
-  \node[blk, minimum width=1.55cm, minimum height=0.80cm, font=\scriptsize] (imm) at (5.15, 0.65) {\textbf{ImmGen}\\{\tiny\code{u\_imm}}};
-  \node[blk, draw=mutedorange, fill=mutedorange!10, minimum width=2.25cm, minimum height=0.80cm, font=\scriptsize] (hzu) at (5.45, -0.45) {\textbf{Hazard Unit}\\{\tiny\code{stall}, \code{id\_issue}}};
+  \node[sblk, minimum width=0.82cm, minimum height=0.86cm] (pcreg) at (1.36, 2.95) {\textbf{PC}};
+  \draw (1.09, 2.52) -- (1.19, 2.66) -- (1.29, 2.52);
 
-  \draw[w] (3.70, 2.15) -- ++(0.24,0) |- (dec.west);
-  \draw[w] (3.94, 2.15) -- (rf.west);
-  \draw[w] (3.94, 2.15) |- (imm.west);
-  \draw[w] (3.94, 2.15) |- (hzu.west);
-  \fill (3.94, 2.15) circle (1.3pt);
-  \node[sig, above] at (3.96, 2.20) {id\_instr};
+  \node[sblk, minimum width=0.82cm, minimum height=0.52cm] (pc4)   at (1.36, 1.80) {\textbf{+4}};
 
-  \draw[w] (3.70, 3.12) -- (4.10, 3.12) |- (7.20, 4.35);
-  \node[sig, above] at (5.65, 4.36) {id\_pc, id\_pc4};
-  \draw[w] (dec.east) -- node[sig, above]{d\_*} (7.20, 3.65);
-  \draw[w] ($(rf.east)+(0,0.28)$) -- ($(idbyp.west)+(0,0.28)$);
-  \draw[w] ($(rf.east)+(0,-0.28)$) -- ($(idbyp.west)+(0,-0.28)$);
-  \draw[w] ($(idbyp.east)+(0,0.28)$) -- (7.20, 2.33);
-  \draw[w] ($(idbyp.east)+(0,-0.28)$) -- (7.20, 1.77);
-  \draw[w] (imm.east) -- node[sig, above]{id\_imm} (7.20, 0.65);
-  \draw[w] (3.70, 0.15) -- (7.20, 0.15);
-  \node[sig, above] at (6.45, 0.16) {id\_pred\_*};
+  \node[mblk, minimum width=1.04cm, minimum height=0.82cm] (pred)  at (1.36, 0.52) {\fontsize{5.5}{6}\selectfont\textbf{Predictor}\\{\tiny BTB+Gshare}};
+  \draw (1.24, 0.11) -- (1.36, 0.25) -- (1.48, 0.11);
 
-  % ---------------- EX STAGE ----------------
-  \node[mux, minimum width=0.62cm, minimum height=1.05cm, font=\tiny] (fwda) at (8.30, 2.65) {Fwd\\A};
-  \node[mux, minimum width=0.62cm, minimum height=1.05cm, font=\tiny] (fwdb) at (8.30, 1.35) {Fwd\\B};
-  \node[mux, minimum width=0.50cm, minimum height=0.75cm, font=\tiny] (opamux) at (9.65, 2.85) {A};
-  \node[mux, minimum width=0.50cm, minimum height=0.75cm, font=\tiny] (opbmux) at (9.65, 1.55) {B};
-  \node[blk, minimum width=1.32cm, minimum height=1.45cm, font=\scriptsize] (alu) at (10.74, 2.25) {\textbf{ALU}\\{\tiny\code{u\_alu}}};
-  \node[mux, minimum width=0.52cm, minimum height=0.80cm, font=\tiny] (exres) at (11.78, 3.30) {rd\\Mux};
-  \node[blk, minimum width=1.95cm, minimum height=1.20cm, font=\scriptsize] (bru) at (10.45, 0.25) {\textbf{BRU} (\code{u\_bru})\\{\tiny branch/jump check}\\{\tiny\code{b\_mispredict}}};
+  % IF wiring (zero wire crossings)
+  \draw[w] (0.18, 2.95) -- (pcreg.west);
+  \node[lbl, above] at (0.60, 2.98) {next\_pc};
+  \draw[w] (0.32, 2.95) |- (imem.west);
+  \draw[w] (0.32, 2.95) |- (pred.west);
+  \fill (0.32, 2.95) circle (1.2pt);
 
-  \draw[w] (7.70, 2.50) -- ($(fwda.west)+(0,-0.15)$);
-  \draw[w] (7.70, 1.50) -- ($(fwdb.west)+(0,0.15)$);
-  \draw[w] (fwda.east) -- (9.00, 2.65) |- ($(opamux.west)+(0,-0.12)$);
-  \draw[w] (9.00, 2.65) |- ($(bru.west)+(0,0.28)$);
-  \fill (9.00, 2.65) circle (1.3pt);
-  \node[sig, above] at (9.01, 3.06) {fwd\_rs1};
+  \draw[w] (imem.east) -- (2.56, 4.15);
+  \node[lbl, above] at (2.34, 4.17) {instr};
 
-  \draw[w] (fwdb.east) -- (9.14, 1.35) |- ($(opbmux.west)+(0,0.12)$);
-  \draw[w] (9.14, 1.35) |- ($(bru.west)+(0,0.02)$);
-  \draw[w] (9.14, 1.35) -- (9.14, 1.02) -- (12.10, 1.02);
-  \fill (9.14, 1.35) circle (1.3pt);
-  \node[sig, above] at (11.65, 1.04) {fwd\_rs2};
+  \draw[w] (pcreg.east) -- (2.56, 2.95);
+  \node[lbl, above] at (2.34, 2.97) {pc};
+  \draw[w] (pcreg.south) -- (pc4.north);
 
-  \draw[w] (7.70, 4.15) -- (9.14, 4.15) |- ($(opamux.west)+(0,0.18)$);
-  \draw[w] (9.14, 4.15) -- (11.38, 4.15) |- ($(exres.west)+(0,0.18)$);
-  \node[sig, above] at (10.25, 4.17) {ex\_pc, ex\_pc4};
+  \draw[w] (pc4.east) -- (2.56, 1.80);
+  \node[lbl, above] at (2.32, 1.82) {pc+4};
 
-  \draw[w] (7.70, 0.65) -- (9.24, 0.65) |- ($(opbmux.west)+(0,-0.18)$);
-  \node[sig, below] at (8.45, 0.63) {ex\_imm};
+  \draw[w] (pred.east) -- (2.56, 0.52);
+  \node[lbl, above] at (2.34, 0.54) {pred};
+  \draw[{Stealth[length=1.4mm]}-, line width=0.55pt, draw=teal!75!black] (pred.south) -- ++(0,-0.26) node[lbl, text=teal!75!black, below]{pred\_upd};
 
-  \draw[w] (opamux.east) -- ($(alu.west)+(0,0.35)$);
-  \draw[w] (opbmux.east) -- ($(alu.west)+(0,-0.35)$);
-  \draw[w] (alu.east) -- (11.42, 2.25) -- (12.10, 2.25);
-  \draw[w] (11.42, 2.25) |- ($(exres.west)+(0,-0.18)$);
-  \draw[w] (11.42, 2.25) |- ($(bru.east)+(0,0.25)$);
-  \fill (11.42, 2.25) circle (1.3pt);
-  \node[sig, above] at (11.76, 2.27) {alu\_data};
+  % ==================== ID STAGE (Slimmer Register File width = 1.32cm) ====================
+  \node[sblk, minimum width=1.64cm, minimum height=1.48cm] (rf)  at (4.60, 3.22) {\textbf{Register}\\{\textbf{File}}\\{\tiny (WB bypass)}};
+  \node[sblk, minimum width=1.64cm, minimum height=0.60cm] (imm) at (4.60, 1.70) {\textbf{ImmGen}};
+  \node[sblk, minimum width=1.64cm, minimum height=0.70cm] (dec) at (4.60, 0.72) {\textbf{Decoder}\\{\tiny + Hazard}};
 
-  \draw[w] (exres.east) -- (12.10, 3.30);
-  \node[sig, above] at (11.82, 3.74) {ex\_result};
-  \draw[w] (7.70, 0.10) -- ($(bru.west)+(0,-0.15)$);
+  % Instruction distribution in ID
+  \draw[w] (2.78, 4.15) -- (3.28, 4.15) -- (3.28, 0.72) -- (dec.west);
+  \node[lbl, above] at (3.04, 4.17) {instr};
+  \draw[w] (3.28, 3.60) -- ($(rf.west)+(0,0.38)$);
+  \draw[w] (3.28, 1.70) -- (imm.west);
+  \draw[w] (3.28, 0.72) -- (3.28, 0.16) -- (5.84, 0.16);
+  \node[lbl, above] at (5.38, 0.18) {rd\_addr};
+  \fill (3.28, 3.60) circle (1.2pt);
+  \fill (3.28, 1.70) circle (1.2pt);
+  \fill (3.28, 0.72) circle (1.2pt);
 
-  % ---------------- MEM STAGE ----------------
-  \node[blk, minimum width=1.70cm, minimum height=0.95cm, font=\scriptsize] (lsust) at (14.05, 1.25) {\textbf{LSU Store}\\{\tiny\code{u\_lsu\_st}}};
-  \node[memblk, minimum width=2.05cm, minimum height=1.55cm, font=\scriptsize] (dmem) at (14.05, 2.80) {\textbf{Bus \& DMEM}\\{\tiny + Sync I/O Devs}\\{\tiny\code{o\_dmem\_rden/wren}}};
+  % PC, PC+4, and pred pass-through in ID
+  \draw[w] (2.78, 2.95) -- (3.12, 2.95) -- (3.12, 2.24) -- (5.84, 2.24);
+  \node[lbl, above] at (5.48, 2.26) {pc};
+  \draw[w] (2.78, 1.80) -- (2.98, 1.80) -- (2.98, -0.10) -- (5.84, -0.10);
+  \node[lbl, above] at (5.40, -0.08) {pc+4};
+  \draw[w] (2.78, 0.52) -- (2.86, 0.52) -- (2.86, -0.36) -- (5.84, -0.36);
+  \node[lbl, above] at (5.40, -0.34) {pred};
 
-  \draw[w] (12.60, 3.85) -- (15.50, 3.85);
-  \node[sig, above] at (14.05, 3.87) {mem\_result, mem\_rd};
-  \draw[w] (12.60, 2.25) -- (12.85, 2.25) |- ($(dmem.west)+(0,0.15)$);
-  \draw[w] (12.85, 2.25) |- ($(lsust.west)+(0,0.18)$);
-  \draw[w] (12.85, 2.25) -- (12.85, 0.55) -- (15.50, 0.55);
-  \fill (12.85, 2.25) circle (1.3pt);
-  \node[sig, above] at (14.35, 0.57) {mem\_addr[1:0], mem\_f3};
+  % RegFile, ImmGen, Decoder outputs to ID/EX
+  \draw[w] ($(rf.east)+(0,0.32)$) -- (5.84, 3.54);
+  \node[lbl, above] at (5.63, 3.56) {rs1};
+  \draw[w] ($(rf.east)+(0,-0.32)$) -- (5.84, 2.90);
+  \node[lbl, above] at (5.63, 2.92) {rs2};
+  \draw[w] (imm.east) -- (5.84, 1.70);
+  \node[lbl, above] at (5.63, 1.72) {imm};
+  \draw[w] (dec.east) -- (5.84, 0.72);
+  \node[lbl, above] at (5.63, 0.74) {ctrl};
 
-  \draw[w] (12.60, 1.02) -- ($(lsust.west)+(0,-0.18)$);
-  \draw[w] (lsust.north) -- node[sig, right]{wdata, bmsk} (dmem.south);
-  \draw[w] (dmem.east) -- node[sig, above]{rdata} (16.25, 2.80) |- (16.40, 2.15);
+  % ==================== EX STAGE (Slimmer ALU width = 0.74cm, pred routed on left) ====================
+  \node[sblk, minimum width=1.75cm, minimum height=0.80cm] (bru) at (8.55, 3.92) {\textbf{BRU}};
 
-  % ---------------- WB STAGE ----------------
-  \node[blk, minimum width=1.55cm, minimum height=1.05cm, font=\scriptsize] (lsuld) at (17.20, 1.90) {\textbf{LSU Load}\\{\tiny\code{u\_lsu\_ld}}};
-  \node[mux, minimum width=0.60cm, minimum height=1.10cm, font=\tiny] (wbmux) at (18.55, 3.05) {WB\\Mux};
-  \node[blk, minimum width=1.85cm, minimum height=0.85cm, font=\scriptsize] (dbout) at (17.50, 0.25) {\textbf{Debug Out}\\{\tiny\code{o\_db\_valid/branch}}\\{\tiny\code{o\_db\_mispred}}};
+  % Forwarding muxes (3:1): ID/EX value, mem_res (EX/MEM), wb_data (MEM/WB)
+  \draw[smux] (7.00, 2.95) -- (7.25, 3.08) -- (7.25, 3.72) -- (7.00, 3.85) -- cycle;
+  \draw[smux] (7.00, 1.50) -- (7.25, 1.63) -- (7.25, 2.17) -- (7.00, 2.30) -- cycle;
+  % Operand muxes: A = fwd_rs1 / pc / 0 (3:1), B = fwd_rs2 / imm (2:1)
+  \draw[smux] (7.70, 2.35) -- (7.95, 2.48) -- (7.95, 3.22) -- (7.70, 3.35) -- cycle;
+  \draw[smux] (7.70, 1.10) -- (7.95, 1.23) -- (7.95, 1.97) -- (7.70, 2.10) -- cycle;
+  % Jump mux (2:1): alu_data / pc+4, select = is_jump from BRU
+  \draw[smux] (9.62, 0.96) -- (9.87, 1.09) -- (9.87, 1.83) -- (9.62, 1.96) -- cycle;
 
-  \draw[w] (16.00, 3.85) -- (17.95, 3.85) |- ($(wbmux.west)+(0,0.25)$);
-  \node[sig, above] at (16.95, 3.87) {wb\_result};
-  \draw[w] (16.00, 0.55) -- (16.20, 0.55) |- ($(lsuld.west)+(0,-0.25)$);
-  \draw[w] (lsuld.east) -- ++(0.14,0) |- ($(wbmux.west)+(0,-0.25)$);
-  \node[sig, right] at (18.00, 2.35) {wb\_ld};
-  \draw[w] (16.00, 0.15) -- (dbout.west);
+  \draw[draw=black!80, fill=white, line width=0.7pt]
+    (8.28, 1.22) -- (8.28, 1.98) -- (8.50, 2.26) -- (8.28, 2.54) -- (8.28, 3.24)
+    -- (9.02, 2.78) -- (9.02, 1.68) -- cycle;
+  \node[font=\scriptsize\bfseries] at (8.72, 2.25) {ALU};
 
-  % ---------------- FORWARDING PATHS (BLUE) ----------------
-  % EX/MEM -> EX (mem_result)
-  \draw[fwd] (12.85, 3.85) -- (12.85, 4.72) -- (7.90, 4.72) |- ($(fwda.west)+(0,0.28)$);
-  \draw[fwd] (7.90, 2.93) |- ($(fwdb.west)+(0,0.32)$);
-  \fill[hcmutblue] (12.85, 3.85) circle (1.4pt);
-  \fill[hcmutblue] (7.90, 2.93) circle (1.4pt);
-  \node[sig, text=hcmutblue, above] at (10.35, 4.73) {EX/MEM $\rightarrow$ EX: mem\_result};
+  % pred: routed above the forwarding muxes into BRU (top)
+  \draw[w] (6.06, -0.36) -- (6.22, -0.36) -- (6.22, 4.50) -- (7.90, 4.50) -- (7.90, 4.32);
 
-  % WB -> EX and WB -> ID and RegFile writeback (wb_data)
-  \draw[fwd] (wbmux.east) -- ++(0.25,0) -- (19.10, 5.15) -- (4.65, 5.15) -- (4.65, 2.78);
-  \draw[fwd] (8.04, 5.15) |- ($(fwda.west)+(0,0.06)$);
-  \draw[fwd] (8.04, 2.71) |- ($(fwdb.west)+(0,-0.20)$);
-  \draw[fwd] (6.50, 5.15) -- (idbyp.north);
-  \fill[hcmutblue] (8.04, 5.15) circle (1.4pt);
-  \fill[hcmutblue] (8.04, 2.71) circle (1.4pt);
-  \fill[hcmutblue] (6.50, 5.15) circle (1.4pt);
-  \node[sig, text=hcmutblue, above] at (12.30, 5.16) {WB $\rightarrow$ EX / ID / RegFile: wb\_data (wb\_rd, wb\_rd\_wren)};
+  % rs1 -> forwarding mux -> fwd_rs1 -> mux A and BRU
+  \draw[w] (6.06, 3.54) -- (7.00, 3.54);
+  \draw[w] (7.25, 3.40) -- (7.38, 3.40) -- (7.38, 3.10) -- (7.70, 3.10);
+  \draw[w] (7.38, 3.40) -- (7.38, 4.14) -- ($(bru.west)+(0,0.22)$);
+  \fill (7.38, 3.40) circle (1.2pt);
+  % pc and constant 0 into mux A
+  \draw[w] (6.06, 2.24) -- (6.14, 2.24) -- (6.14, 2.80) -- (7.70, 2.80);
+  \draw[w] (7.56, 2.50) -- (7.70, 2.50);
+  \node[lbl, above] at (7.63, 2.50) {0};
 
-  % ---------------- CONTROL / STALL / FLUSH / UPDATE ----------------
-  % Predictor update from BRU to Predictor
-  \draw[upd] ($(bru.south)+(-0.35,0)$) -- ++(0,-0.75) -| (2.55, -0.18);
-  \node[sig, text=teal!75!black, below] at (6.65, -1.12) {b\_upd\_valid, b\_upd\_pc, b\_upd\_btb, b\_upd\_jal, b\_upd\_index, b\_upd\_bht, b\_upd\_cond, b\_taken};
+  % rs2 -> forwarding mux -> fwd_rs2 -> mux B, BRU and store_data
+  \draw[w] (6.06, 2.90) -- (6.32, 2.90) -- (6.32, 2.14) -- (7.00, 2.14);
+  \draw[w] (7.25, 1.90) -- (7.70, 1.90);
+  \draw[w] (7.52, 1.90) -- (7.52, 3.92) -- (bru.west);
+  \draw[w] (7.52, 1.90) -- (7.52, 0.80) -- (10.15, 0.80);
+  \node[lbl, above] at (8.65, 0.82) {store\_data};
+  \fill (7.52, 1.90) circle (1.2pt);
+  % imm into mux B
+  \draw[w] (6.06, 1.70) -- (6.14, 1.70) -- (6.14, 1.30) -- (7.70, 1.30);
 
-  % Stall from Hazard Unit
-  \draw[ctl] (hzu.south) -- ++(0,-0.75) -| (0.95, 1.77);
-  \draw[ctl] (3.45, -1.60) -- (ifid.south);
-  \draw[ctl] (hzu.east) -| (idex.south);
-  \node[sig, text=mutedorange, below] at (4.20, -1.62) {stall: hold PC, IMEM/Pred (o\_imem\_rden=0), IF/ID; bubble $\rightarrow$ ID/EX};
+  % Mux A / B -> ALU
+  \draw[w] (7.95, 2.85) -- (8.28, 2.85);
+  \draw[w] (7.95, 1.60) -- (8.28, 1.60);
 
-  % Flush & redirect from BRU
-  \draw[ctl] ($(bru.south)+(0.35,0)$) -- ++(0,-1.72) -| (pcmux.south);
-  \draw[ctl] (3.45, -2.07) -- (ifid.south);
-  \draw[ctl] (7.45, -2.07) -- (idex.south);
-  \node[sig, text=mutedorange, below] at (5.95, -2.09) {flush (ex\_vld \& b\_mispredict): next\_pc = b\_redirect\_pc, clear IF/ID \& ID/EX};
+  % alu_data: to BRU, to EX/MEM (address) and to the jump mux
+  \draw[w] (9.02, 2.23) -- (10.15, 2.23);
+  \draw[w] (9.16, 2.23) -- (9.16, 3.52);
+  \draw[w] (9.40, 2.23) -- (9.40, 1.70) -- (9.62, 1.70);
+  \fill (9.16, 2.23) circle (1.2pt);
+  \fill (9.40, 2.23) circle (1.2pt);
+  \node[lbl, above] at (9.59, 2.25) {alu\_data};
+  % pc+4 into jump mux; is_jump select from BRU; mux output = mem_res
+  \draw[w] (6.06, -0.10) -- (6.40, -0.10) -- (6.40, 0.56) -- (9.50, 0.56) -- (9.50, 1.22) -- (9.62, 1.22);
+  \node[lbl, above] at (8.90, 0.58) {pc+4};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt, draw=mutedorange] (bru.east) -- (9.74, 3.92) -- (9.74, 1.90);
+  \node[lbl, text=mutedorange, left] at (9.72, 3.00) {is\_jump};
+  \draw[w] (9.87, 1.46) -- (10.15, 1.46);
+
+  % BRU short output stubs
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt, draw=mutedorange] ($(bru.north)+(0.10,0)$) -- ++(0,0.28) node[lbl, text=mutedorange, above left, xshift=4pt]{redir\_pc, mispred};
+  \draw[-{Stealth[length=1.4mm]}, line width=0.55pt, draw=teal!75!black] ($(bru.north)+(0.62,0)$) -- ++(0,0.28) node[lbl, text=teal!75!black, above right, xshift=-2pt]{pred\_upd};
+
+  % Bottom pipeline pass-through in EX (ctrl, rd_addr)
+  \draw[w] (6.06, 0.72) -- (6.54, 0.72) -- (6.54, 0.14) -- (10.15, 0.14);
+  \node[lbl, above] at (9.82, 0.16) {ctrl};
+  \draw[w] (6.06, 0.16) -- (6.32, 0.16) -- (6.32, -0.28) -- (10.15, -0.28);
+  \node[lbl, above] at (9.70, -0.26) {rd\_addr};
+
+  % ==================== MEM STAGE (LSU + 2:1 Mux of alu_data & pc+4) ====================
+  \node[sblk, minimum width=1.15cm, minimum height=1.35cm] (lsu) at (11.65, 3.25) {\textbf{LSU-ST}};
+  \draw[-{Stealth[length=1.6mm]}, line width=0.65pt] (lsu.north) -- (sbus.south);
+  \node[lbl, right] at (11.68, 4.45) {req};
+
+  \draw[w] (10.37, 0.80) -- (10.53, 0.80) -- (10.53, 3.55) -- ($(lsu.west)+(0,0.30)$);
+  \draw[w] (10.37, 2.23) -- (10.70, 2.23) -- (10.70, 2.95) -- ($(lsu.west)+(0,-0.30)$);
+
+  % mem_res (output of the EX jump mux): feeds MEM/WB AND MEM -> EX forwarding bus
+  \draw[w] (10.37, 1.46) -- (12.60, 1.46);
+  \node[lbl, above] at (12.25, 1.48) {mem\_res};
+
+  % MEM -> EX forwarding path (tapped from mem_res)
+  \draw[fwd] (10.88, 1.46) -- (10.88, 4.90) -- (6.72, 4.90) -- (6.72, 3.30) -- (7.00, 3.30);
+  \draw[fwd] (6.72, 3.30) -- (6.72, 1.90) -- (7.00, 1.90);
+  \fill[hcmutblue] (10.88, 1.46) circle (1.2pt);
+  \fill[hcmutblue] (6.72, 3.30) circle (1.2pt);
+  \fill[hcmutblue] (6.72, 1.90) circle (1.2pt);
+  \node[lbl, text=hcmutblue, above] at (7.75, 4.92) {fwd: MEM $\rightarrow$ EX (mem\_res)};
+
+
+  \draw[w] (10.37, 0.14) -- (12.60, 0.14);
+  \node[lbl, above] at (12.30, 0.16) {ctrl};
+  \draw[w] (10.37, -0.28) -- (12.60, -0.28);
+  \node[lbl, above] at (12.20, -0.26) {rd\_addr};
+
+  % ==================== WB STAGE (Clean 2:1 WB Mux: load_data vs mem_res) ====================
+  \draw[smux] (14.30, 1.65) -- (14.58, 1.82) -- (14.58, 2.82) -- (14.30, 2.99) -- cycle;
+
+  % LSU-LD (WB): aligns / extends the bus read data (returns synchronously in WB)
+  \node[sblk, minimum width=0.80cm, minimum height=0.70cm] (lsuld) at (14.44, 3.70) {\textbf{LSU-LD}};
+  \draw[w] (12.82, 3.70) -- (lsuld.west);
+  \draw[w] (12.15, 4.98) -- (12.15, 4.80) -- (14.44, 4.80) -- (lsuld.north);
+  \node[lbl, above] at (12.70, 4.82) {rdata};
+  \draw[w] (14.15, 3.35) -- (14.15, 2.62) -- (14.30, 2.62);
+  \draw[w] (12.82, 1.46) -- (14.00, 1.46) -- (14.00, 2.02) -- (14.30, 2.02);
+  \draw[-{Stealth[length=1.3mm]}, line width=0.55pt] (14.44, 0.14) -- (14.44, 1.73);
+
+  % Retirement debug outputs
+  \draw[w] (12.82, 0.14) -- (15.83, 0.14);
+  \fill (14.44, 0.14) circle (1.2pt);
+  \node[lbl, above, align=left] at (15.33, 0.18) {o\_db\_valid\\[-1pt]o\_db\_branch\\[-1pt]o\_db\_mispred};
+
+  % Bottom return bus to Register File + WB -> EX forwarding tap
+  \draw[w] (14.58, 2.32) -- (14.90, 2.32) -- (14.90, -1.36) -- (3.46, -1.36) -- (3.46, 3.22) -- (rf.west);
+  \node[lbl, below] at (8.70, -1.40) {rd\_data (WB $\rightarrow$ RegFile / ID / EX)};
+  \draw[fwd] (6.64, -1.36) -- (6.64, 3.06) -- (7.00, 3.06);
+  \draw[fwd] (6.64, 1.66) -- (7.00, 1.66);
+  \fill[hcmutblue] (6.64, -1.36) circle (1.2pt);
+  \fill[hcmutblue] (6.64, 1.66) circle (1.2pt);
+
+  \draw[w] (13.28, 0.14) -- (13.28, -1.14) -- (3.60, -1.14) -- (3.60, 2.92) -- ($(rf.west)+(0,-0.30)$);
+  \fill (13.28, 0.14) circle (1.2pt);
+  \draw[w] (12.82, -0.28) -- (13.10, -0.28) -- (13.10, -0.94) -- (3.74, -0.94) -- (3.74, 2.65) -- ($(rf.west)+(0,-0.57)$);
+  \node[lbl, above] at (8.05, -0.91) {rd\_addr, rd\_wren};
+
 \end{tikzpicture}}
 \end{ansbox}
 \end{center}
